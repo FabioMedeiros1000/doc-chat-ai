@@ -1,12 +1,64 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from 'react';
+import { Header } from '@/components/Header';
+import { FileUpload } from '@/components/FileUpload';
+import { Chat } from '@/components/Chat';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const Index = () => {
+  const [isUploadExpanded, setIsUploadExpanded] = useState(true);
+  const [hasUploadedFile, setHasUploadedFile] = useState(false);
+
+  const handleUploadSuccess = () => {
+    setHasUploadedFile(true);
+    // Collapse upload section after successful upload
+    setTimeout(() => setIsUploadExpanded(false), 1500);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="flex flex-col h-screen bg-background">
+      <Header />
+      
+      <main className="flex-1 flex flex-col overflow-hidden">
+        <div className="container mx-auto px-4 py-4 flex flex-col h-full max-w-4xl">
+          {/* Upload Section */}
+          <div className={cn(
+            "transition-all duration-300 ease-in-out",
+            isUploadExpanded ? "mb-4" : "mb-2"
+          )}>
+            <button
+              onClick={() => setIsUploadExpanded(!isUploadExpanded)}
+              className="w-full flex items-center justify-between p-3 rounded-lg bg-card border border-border hover:bg-accent/50 transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-foreground">Upload Document</span>
+                {hasUploadedFile && (
+                  <span className="text-xs bg-success/10 text-success px-2 py-0.5 rounded-full">
+                    Ready
+                  </span>
+                )}
+              </div>
+              {isUploadExpanded ? (
+                <ChevronUp className="w-5 h-5 text-muted-foreground" />
+              ) : (
+                <ChevronDown className="w-5 h-5 text-muted-foreground" />
+              )}
+            </button>
+            
+            <div className={cn(
+              "overflow-hidden transition-all duration-300",
+              isUploadExpanded ? "max-h-[400px] opacity-100 mt-3" : "max-h-0 opacity-0"
+            )}>
+              <FileUpload onUploadSuccess={handleUploadSuccess} />
+            </div>
+          </div>
+
+          {/* Chat Section */}
+          <div className="flex-1 bg-card rounded-xl border border-border overflow-hidden flex flex-col min-h-0">
+            <Chat />
+          </div>
+        </div>
+      </main>
     </div>
   );
 };
