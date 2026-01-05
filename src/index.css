@@ -6,102 +6,102 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 215 25% 12%;
+    --background: 220 20% 4%;
+    --foreground: 210 40% 96%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 215 25% 12%;
+    --card: 220 20% 7%;
+    --card-foreground: 210 40% 96%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 215 25% 12%;
+    --popover: 220 20% 7%;
+    --popover-foreground: 210 40% 96%;
 
-    --primary: 173 58% 39%;
+    --primary: 217 91% 60%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 20% 96%;
-    --secondary-foreground: 215 25% 27%;
+    --secondary: 220 20% 12%;
+    --secondary-foreground: 210 30% 80%;
 
-    --muted: 210 15% 93%;
-    --muted-foreground: 215 15% 50%;
+    --muted: 220 15% 15%;
+    --muted-foreground: 215 20% 55%;
 
-    --accent: 173 45% 92%;
-    --accent-foreground: 173 58% 25%;
+    --accent: 217 70% 15%;
+    --accent-foreground: 217 91% 70%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 20% 88%;
-    --input: 214 20% 88%;
-    --ring: 173 58% 39%;
+    --border: 220 15% 18%;
+    --input: 220 15% 18%;
+    --ring: 217 91% 60%;
 
     --radius: 0.75rem;
 
     /* Custom tokens */
-    --user-message-bg: 173 58% 39%;
+    --user-message-bg: 217 91% 55%;
     --user-message-fg: 0 0% 100%;
-    --ai-message-bg: 210 20% 96%;
-    --ai-message-fg: 215 25% 12%;
-    --upload-border: 173 40% 70%;
-    --upload-bg: 173 45% 97%;
+    --ai-message-bg: 220 20% 12%;
+    --ai-message-fg: 210 30% 90%;
+    --upload-border: 217 60% 40%;
+    --upload-bg: 220 25% 8%;
     --success: 142 71% 45%;
     --success-foreground: 0 0% 100%;
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 220 20% 6%;
+    --sidebar-foreground: 210 30% 80%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 20% 12%;
+    --sidebar-accent-foreground: 210 30% 90%;
+    --sidebar-border: 220 15% 18%;
+    --sidebar-ring: 217 91% 60%;
   }
 
   .dark {
-    --background: 215 25% 9%;
-    --foreground: 210 20% 98%;
+    --background: 220 20% 4%;
+    --foreground: 210 40% 96%;
 
-    --card: 215 25% 12%;
-    --card-foreground: 210 20% 98%;
+    --card: 220 20% 7%;
+    --card-foreground: 210 40% 96%;
 
-    --popover: 215 25% 12%;
-    --popover-foreground: 210 20% 98%;
+    --popover: 220 20% 7%;
+    --popover-foreground: 210 40% 96%;
 
-    --primary: 173 58% 45%;
+    --primary: 217 91% 60%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 215 20% 18%;
-    --secondary-foreground: 210 20% 90%;
+    --secondary: 220 20% 12%;
+    --secondary-foreground: 210 30% 80%;
 
-    --muted: 215 20% 18%;
-    --muted-foreground: 215 15% 60%;
+    --muted: 220 15% 15%;
+    --muted-foreground: 215 20% 55%;
 
-    --accent: 173 40% 20%;
-    --accent-foreground: 173 58% 70%;
+    --accent: 217 70% 15%;
+    --accent-foreground: 217 91% 70%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 215 20% 20%;
-    --input: 215 20% 20%;
-    --ring: 173 58% 45%;
+    --border: 220 15% 18%;
+    --input: 220 15% 18%;
+    --ring: 217 91% 60%;
 
-    --user-message-bg: 173 58% 35%;
+    --user-message-bg: 217 91% 55%;
     --user-message-fg: 0 0% 100%;
-    --ai-message-bg: 215 20% 15%;
-    --ai-message-fg: 210 20% 95%;
-    --upload-border: 173 40% 40%;
-    --upload-bg: 173 30% 12%;
+    --ai-message-bg: 220 20% 12%;
+    --ai-message-fg: 210 30% 90%;
+    --upload-border: 217 60% 40%;
+    --upload-bg: 220 25% 8%;
     --success: 142 71% 40%;
     --success-foreground: 0 0% 100%;
 
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-background: 220 20% 6%;
+    --sidebar-foreground: 210 30% 80%;
+    --sidebar-primary: 217 91% 60%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-accent: 220 20% 12%;
+    --sidebar-accent-foreground: 210 30% 90%;
+    --sidebar-border: 220 15% 18%;
+    --sidebar-ring: 217 91% 60%;
   }
 }
 
