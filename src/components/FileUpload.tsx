@@ -116,10 +116,10 @@ export function FileUpload({ onUploadSuccess }: FileUploadProps) {
           
           <div className="text-center">
             <p className="font-medium text-foreground">
-              {isDragOver ? 'Drop your file here' : 'Drag and drop your document'}
+              {isDragOver ? 'Drop your file here' : 'Clique e arraste seu documento aqui'}
             </p>
             <p className="text-sm text-muted-foreground mt-1">
-              or click to browse • {acceptedTypesDisplay}
+              ou clique aqui • {acceptedTypesDisplay}
             </p>
           </div>
 

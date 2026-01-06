@@ -16,7 +16,7 @@ const Index = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-background">
+    <div className="flex flex-col min-h-[100dvh] bg-background">
       <Header />
       
       <main className="flex-1 flex flex-col overflow-hidden">
@@ -31,7 +31,7 @@ const Index = () => {
               className="w-full flex items-center justify-between p-3 rounded-lg bg-card border border-border hover:bg-accent/50 transition-colors"
             >
               <div className="flex items-center gap-2">
-                <span className="font-medium text-foreground">Upload Document</span>
+                <span className="font-medium text-foreground">Faça o upload dos seus documentos</span>
                 {hasUploadedFile && (
                   <span className="text-xs bg-success/10 text-success px-2 py-0.5 rounded-full">
                     Ready
@@ -54,7 +54,7 @@ const Index = () => {
           </div>
 
           {/* Chat Section */}
-          <div className="flex-1 bg-card rounded-xl border border-border overflow-hidden flex flex-col min-h-0">
+          <div className="flex-1 bg-card rounded-xl border border-border flex flex-col min-h-0 overflow-hidden">
             <Chat />
           </div>
         </div>

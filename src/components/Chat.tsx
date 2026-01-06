@@ -86,17 +86,17 @@ export function Chat() {
   return (
     <div className="flex flex-col h-full">
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin">
+      <div className="flex-1 overflow-y-auto p-4 scrollbar-thin">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center py-12">
-            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+            <div className="p-4 rounded-full bg-muted flex items-center justify-center mb-4">
               <MessageSquare className="w-8 h-8 text-muted-foreground" />
             </div>
             <h3 className="text-lg font-medium text-foreground mb-2">
-              Start a conversation
+              Comece a conversa
             </h3>
-            <p className="text-muted-foreground max-w-sm">
-              Upload a document first, then ask questions about its content. The AI will help you find answers.
+            <p className="text-muted-foreground max-w-lg">
+              Primeiro faça o upload dos seus documentos. Depois faça perguntas sobre o conteúdo contido nele. A IA te ajudará a encontrar as respostas que precisa.
             </p>
           </div>
         ) : (
@@ -132,9 +132,9 @@ export function Chat() {
               value={input}
               onChange={handleTextareaChange}
               onKeyDown={handleKeyDown}
-              placeholder="Ask a question about your document..."
+              placeholder="Faça uma pergunta..."
               disabled={isLoading}
-              rows={1}
+              rows={4}
               className={cn(
                 "w-full resize-none rounded-xl border border-input bg-background px-4 py-3 pr-12",
                 "text-sm placeholder:text-muted-foreground",
@@ -156,9 +156,6 @@ export function Chat() {
             )}
           </Button>
         </form>
-        <p className="text-xs text-muted-foreground text-center mt-2">
-          Press Enter to send, Shift+Enter for new line
-        </p>
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ export function Header() {
         </div>
         <div>
           <h1 className="text-xl font-semibold text-foreground">Document AI Chat</h1>
-          <p className="text-sm text-muted-foreground">Ask questions about your documents</p>
+          <p className="text-sm text-muted-foreground">Faça perguntas sobre seus documentos</p>
         </div>
       </div>
     </header>
