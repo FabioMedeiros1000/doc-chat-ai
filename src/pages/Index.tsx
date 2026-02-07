@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Header } from '@/components/Header';
 import { FileUpload } from '@/components/FileUpload';
+import { UploadedFiles } from '@/components/UploadedFiles';
 import { Chat } from '@/components/Chat';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -51,6 +52,10 @@ const Index = () => {
             )}>
               <FileUpload onUploadSuccess={handleUploadSuccess} />
             </div>
+          </div>
+
+          <div className="mb-4">
+            <UploadedFiles />
           </div>
 
           {/* Chat Section */}
