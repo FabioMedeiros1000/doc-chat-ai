@@ -23,11 +23,6 @@ export function UploadedFiles() {
     staleTime: 1000 * 60,
   });
 
-  const files = useMemo(() => {
-    if (!data) return [];
-    return [...data].sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
-  }, [data]);
-
   const formatSize = (bytes: number) => {
     if (!Number.isFinite(bytes)) return '';
     if (bytes < 1024) return `${bytes} B`;
@@ -51,16 +46,9 @@ export function UploadedFiles() {
     return { label: ext ? ext.toUpperCase() : 'FILE', Icon: FileText };
   };
 
-  const statusBadge = (status?: FileMeta['status']) => {
-    if (!status) return null;
-    if (status === 'processing') return <Badge variant="secondary">Processando</Badge>;
-    if (status === 'ready') return <Badge>Indexado</Badge>;
-    return <Badge variant="destructive">Erro</Badge>;
-  };
-
   const headerSubtitle = isLoading
     ? 'Carregando...'
-    : `${files.length} ${files.length === 1 ? 'arquivo' : 'arquivos'}`;
+    : `${data.length} ${data.length === 1 ? 'arquivo' : 'arquivos'}`;
 
   return (
     <div className="rounded-xl border border-border bg-card">
@@ -97,22 +85,21 @@ export function UploadedFiles() {
         </div>
       )}
 
-      {!isLoading && !isError && files.length === 0 && (
+      {!isLoading && !isError && data.length === 0 && (
         <div className="p-6 text-sm text-muted-foreground">Nenhum arquivo enviado.</div>
       )}
 
-      {!isLoading && !isError && files.length > 0 && (
+      {!isLoading && !isError && data.length > 0 && (
         <div className="p-3">
-          <ul className="max-h-[280px] space-y-2 overflow-y-auto pr-1 scrollbar-thin">
-            {files.map((f) => {
+          <ul className="max-h-[280px] flex gap-4 overflow-y-auto pr-1 scrollbar-thin">
+            {data.map((f) => {
               const type = getFileType(f.name);
               const Icon = type.Icon;
               return (
                 <li
                   key={f.id}
                   className={cn(
-                    'flex items-center gap-3 rounded-lg border border-border bg-card/50 px-3 py-2 transition-colors',
-                    'hover:bg-accent/40'
+                    'flex items-center gap-3 rounded-lg border border-border bg-card/50 px-3 py-2'
                   )}
                 >
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
@@ -124,21 +111,7 @@ export function UploadedFiles() {
                       <Badge variant="outline" className="text-[10px] px-1.5 py-0.5">
                         {type.label}
                       </Badge>
-                      {statusBadge(f.status)}
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      {formatSize(f.size)} - {formatDate(f.uploadedAt)}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <a
-                      href={`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/files/${f.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-sm text-primary underline"
-                    >
-                      Baixar
-                    </a>
                   </div>
                 </li>
               );
