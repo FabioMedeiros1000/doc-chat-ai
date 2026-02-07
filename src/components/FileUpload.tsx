@@ -65,8 +65,16 @@ export function FileUpload({ onUploadSuccess }: FileUploadProps) {
     setStatus('uploading');
     setMessage('');
 
+    let userHash = localStorage.getItem('userHash') || undefined
+
+    if (!userHash) {
+      localStorage.setItem('userHash', crypto.randomUUID())
+
+      userHash = localStorage.getItem('userHash')
+    }
+
     try {
-      const response = await uploadFile(selectedFile);
+      const response = await uploadFile(selectedFile, userHash);
       setStatus('success');
       setMessage(response.message || 'File uploaded successfully!');
       setSelectedFile(null);
