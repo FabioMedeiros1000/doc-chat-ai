@@ -1,5 +1,5 @@
 // API Configuration - Centralized backend URLs
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export const API_ENDPOINTS = {
   upload: `${API_BASE_URL}/upload`,
@@ -52,13 +52,13 @@ export async function listFiles(userHash?: string): Promise<FileMeta[]> {
 }
 
 // Send chat message to backend
-export async function sendChatMessage(question: string): Promise<{ answer: string }> {
+export async function sendChatMessage(question: string, userHash: string): Promise<{ answer: string }> {
   const response = await fetch(API_ENDPOINTS.chat, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, userHash }),
   });
 
   if (!response.ok) {
