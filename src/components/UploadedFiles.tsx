@@ -19,11 +19,11 @@ export function UploadedFiles() {
     return stored;
   }, []);
 
-  const { data, isLoading, isError, isFetching, refetch } = useQuery<FileMeta[]>({
+  const { data, isLoading, isError, isFetching, error, refetch } = useQuery<FileMeta[], Error>({
     queryKey: ['uploadedFiles', userHash],
     queryFn: () => listFiles(userHash),
     staleTime: 1000 * 60,
-    initialData: []
+    initialData: [],
   });
 
   const getFileType = (name: string) => {
@@ -86,7 +86,7 @@ export function UploadedFiles() {
 
         {!isLoading && isError && (
           <div className="p-4 text-sm text-destructive">
-            Falha ao obter arquivos.{' '}
+            {error?.message || 'Falha ao obter arquivos.'}{' '}
             <button onClick={() => refetch()} className="underline">
               Tentar novamente
             </button>

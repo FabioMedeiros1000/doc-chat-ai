@@ -44,8 +44,22 @@ export async function listFiles(userHash?: string): Promise<FileMeta[]> {
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(error || 'Failed to list files');
+    let message = 'Failed to list files';
+    const contentType = response.headers.get('content-type') || '';
+
+    if (contentType.includes('application/json')) {
+      const data = await response.json().catch(() => null);
+      if (data?.detail) message = String(data.detail);
+    } else {
+      const text = await response.text();
+      if (text) message = text;
+    }
+
+    if (message.toLowerCase().includes('no files found')) {
+      return [];
+    }
+
+    throw new Error(message);
   }
 
   return response.json();
