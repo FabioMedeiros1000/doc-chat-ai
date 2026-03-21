@@ -30,7 +30,6 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
     queryKey: ['uploadedFiles', userHash],
     queryFn: () => listFiles(userHash),
     staleTime: 1000 * 60,
-    initialData: [],
     refetchInterval: (query) => {
       const items = (query.state.data as FileMeta[] | undefined) ?? [];
       const hasProcessing = items.some((item) => (item.status ?? 'ready') === 'processing');
