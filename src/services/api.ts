@@ -8,15 +8,20 @@ export const API_ENDPOINTS = {
 } as const;
 
 export type FileMeta = {
-  id: string;
+  id?: string;
+  job_id?: string;
   name: string;
-  size: number;
-  uploadedAt: string;
-  status?: 'processing' | 'ready' | 'error';
+  status?: 'processing' | 'ready' | 'failed';
+  error_message?: string;
+  size?: number;
+  uploadedAt?: string;
 };
 
 // Upload file to backend
-export async function uploadFile(file: File, userHash: string): Promise<{ success: boolean; message: string }> {
+export async function uploadFile(
+  file: File,
+  userHash: string
+): Promise<{ success: boolean; message: string; job_id?: string; status?: 'queued' | 'processing' | 'ready' | 'failed' }> {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('userHash', userHash);

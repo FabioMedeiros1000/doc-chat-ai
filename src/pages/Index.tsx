@@ -5,15 +5,28 @@ import { UploadedFiles } from '@/components/UploadedFiles';
 import { Chat } from '@/components/Chat';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { PendingUpload } from '@/types/uploads';
 
 const Index = () => {
   const [isUploadExpanded, setIsUploadExpanded] = useState(true);
   const [hasUploadedFile, setHasUploadedFile] = useState(false);
+  const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
 
   const handleUploadSuccess = () => {
     setHasUploadedFile(true);
     // Collapse upload section after successful upload
     setTimeout(() => setIsUploadExpanded(false), 1500);
+  };
+
+  const handleUploadQueued = (upload: PendingUpload) => {
+    setPendingUploads((prev) => {
+      if (prev.some((item) => item.job_id === upload.job_id)) return prev;
+      return [...prev, upload];
+    });
+  };
+
+  const handlePendingResolved = (jobId: string) => {
+    setPendingUploads((prev) => prev.filter((item) => item.job_id !== jobId));
   };
 
   return (
@@ -50,12 +63,12 @@ const Index = () => {
               "overflow-hidden transition-all duration-300",
               isUploadExpanded ? "max-h-[400px] opacity-100 mt-3" : "max-h-0 opacity-0"
             )}>
-              <FileUpload onUploadSuccess={handleUploadSuccess} />
+              <FileUpload onUploadSuccess={handleUploadSuccess} onUploadQueued={handleUploadQueued} />
             </div>
           </div>
 
           <div className="mb-4">
-            <UploadedFiles />
+            <UploadedFiles pendingUploads={pendingUploads} onPendingResolved={handlePendingResolved} />
           </div>
 
           {/* Chat Section */}

@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Upload, FileText, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
 import { uploadFile } from '@/services/api';
+import type { PendingUpload } from '@/types/uploads';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -8,9 +9,10 @@ type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
 
 interface FileUploadProps {
   onUploadSuccess?: () => void;
+  onUploadQueued?: (upload: PendingUpload) => void;
 }
 
-export function FileUpload({ onUploadSuccess }: FileUploadProps) {
+export function FileUpload({ onUploadSuccess, onUploadQueued }: FileUploadProps) {
   const [status, setStatus] = useState<UploadStatus>('idle');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [message, setMessage] = useState<string>('');
@@ -77,6 +79,9 @@ export function FileUpload({ onUploadSuccess }: FileUploadProps) {
       const response = await uploadFile(selectedFile, userHash);
       setStatus('success');
       setMessage(response.message || 'File uploaded successfully!');
+      if (response.job_id) {
+        onUploadQueued?.({ job_id: response.job_id, name: selectedFile.name });
+      }
       setSelectedFile(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
