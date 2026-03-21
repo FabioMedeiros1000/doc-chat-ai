@@ -18,7 +18,7 @@ export function Message({ message }: MessageProps) {
   return (
     <div
       className={cn(
-        "flex gap-3 animate-fade-in",
+        "mt-3 flex gap-3 animate-fade-in",
         isUser ? "flex-row-reverse" : "flex-row"
       )}
     >
