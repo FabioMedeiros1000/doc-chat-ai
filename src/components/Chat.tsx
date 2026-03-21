@@ -43,7 +43,14 @@ export function Chat() {
     }
 
     try {
-      const response = await sendChatMessage(question);
+      const userHash = localStorage.getItem("userHash")
+
+      if (!userHash) {
+        alert('Primeiro insira algum documento!')
+        return;
+      }
+
+      const response = await sendChatMessage(question, userHash);
       
       const aiMessage: MessageData = {
         id: crypto.randomUUID(),
