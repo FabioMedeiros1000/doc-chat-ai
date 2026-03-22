@@ -11,7 +11,7 @@ export type FileMeta = {
   id?: string;
   job_id?: string;
   name: string;
-  status?: 'processing' | 'ready' | 'failed';
+  status?: 'uploading' | 'queued' | 'processing' | 'ready' | 'failed';
   error_message?: string;
   size?: number;
   uploadedAt?: string;
@@ -32,8 +32,19 @@ export async function uploadFile(
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(error || 'Failed to upload file');
+    let message = 'Failed to upload file';
+    const contentType = response.headers.get('content-type') || '';
+
+    if (contentType.includes('application/json')) {
+      const data = await response.json().catch(() => null);
+      if (data?.detail) message = String(data.detail);
+      else if (data?.message) message = String(data.message);
+    } else {
+      const error = await response.text();
+      if (error) message = error;
+    }
+
+    throw new Error(message);
   }
 
   return response.json();
@@ -83,6 +94,35 @@ export async function sendChatMessage(question: string, userHash: string): Promi
   if (!response.ok) {
     const error = await response.text();
     throw new Error(error || 'Failed to get response');
+  }
+
+  return response.json();
+}
+
+
+// Delete file for the current user
+export async function deleteFile(fileId: string, userHash: string): Promise<{ success: boolean; message: string; content_hash?: string }> {
+  const url = new URL(`${API_BASE_URL}/files/${encodeURIComponent(fileId)}`);
+  if (userHash) url.searchParams.set('userHash', userHash);
+
+  const response = await fetch(url.toString(), {
+    method: 'DELETE',
+  });
+
+  if (!response.ok) {
+    let message = 'Failed to delete file';
+    const contentType = response.headers.get('content-type') || '';
+
+    if (contentType.includes('application/json')) {
+      const data = await response.json().catch(() => null);
+      if (data?.detail) message = String(data.detail);
+      else if (data?.message) message = String(data.message);
+    } else {
+      const text = await response.text();
+      if (text) message = text;
+    }
+
+    throw new Error(message);
   }
 
   return response.json();

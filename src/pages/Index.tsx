@@ -20,13 +20,16 @@ const Index = () => {
 
   const handleUploadQueued = (upload: PendingUpload) => {
     setPendingUploads((prev) => {
-      if (prev.some((item) => item.job_id === upload.job_id)) return prev;
-      return [...prev, upload];
+      const index = prev.findIndex((item) => item.client_id === upload.client_id);
+      if (index === -1) return [...prev, upload];
+      const next = [...prev];
+      next[index] = { ...next[index], ...upload };
+      return next;
     });
   };
 
-  const handlePendingResolved = (jobId: string) => {
-    setPendingUploads((prev) => prev.filter((item) => item.job_id !== jobId));
+  const handlePendingResolved = (clientId: string) => {
+    setPendingUploads((prev) => prev.filter((item) => item.client_id !== clientId));
   };
 
   return (

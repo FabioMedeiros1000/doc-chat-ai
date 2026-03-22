@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { listFiles, type FileMeta } from '@/services/api';
+import { deleteFile, listFiles, type FileMeta } from '@/services/api';
 import type { PendingUpload } from '@/types/uploads';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -10,11 +10,15 @@ import { FileText, FileType, File, FolderOpen, RefreshCw, Loader2, ChevronDown, 
 
 interface UploadedFilesProps {
   pendingUploads?: PendingUpload[];
-  onPendingResolved?: (jobId: string) => void;
+  onPendingResolved?: (clientId: string) => void;
 }
+
+type DisplayFile = FileMeta & { client_id?: string };
 
 export function UploadedFiles({ pendingUploads = [], onPendingResolved }: UploadedFilesProps) {
   const [isFileExpanded, setIsFileExpanded] = useState(true);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deletingIds, setDeletingIds] = useState<Record<string, boolean>>({});
   const pendingCountRef = useRef(pendingUploads.length);
 
   const userHash = useMemo(() => {
@@ -33,7 +37,8 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
     refetchInterval: (query) => {
       const items = (query.state.data as FileMeta[] | undefined) ?? [];
       const hasProcessing = items.some((item) => (item.status ?? 'ready') === 'processing');
-      return hasProcessing || pendingUploads.length > 0 ? 3000 : false;
+      const hasPendingActive = pendingUploads.some((pending) => pending.status !== 'failed');
+      return hasProcessing || hasPendingActive ? 3000 : false;
     },
   });
 
@@ -46,7 +51,7 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
     [data]
   );
 
-  const mergedFiles = useMemo(() => {
+  const mergedFiles = useMemo<DisplayFile[]>(() => {
     if (pendingUploads.length === 0) return normalizedFiles;
 
     const serverJobIds = new Set<string>();
@@ -61,21 +66,25 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
 
     const pendingItems = pendingUploads
       .filter((pending) => {
-        if (serverJobIds.has(pending.job_id)) return false;
+        if (pending.job_id && serverJobIds.has(pending.job_id)) return false;
         if (resolvedNames.has(pending.name)) return false;
         return true;
       })
-      .map<FileMeta>((pending) => ({
+      .map<DisplayFile>((pending) => ({
+        client_id: pending.client_id,
         job_id: pending.job_id,
         name: pending.name,
-        status: 'processing',
+        status: pending.status ?? 'queued',
+        error_message: pending.error_message,
       }));
 
     const merged = [...pendingItems, ...normalizedFiles];
-    const statusOrder: Record<'processing' | 'failed' | 'ready', number> = {
-      processing: 0,
-      failed: 1,
-      ready: 2,
+    const statusOrder: Record<'uploading' | 'queued' | 'processing' | 'failed' | 'ready', number> = {
+      uploading: 0,
+      queued: 1,
+      processing: 2,
+      failed: 3,
+      ready: 4,
     };
 
     return merged.sort((a, b) => {
@@ -101,8 +110,9 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
     });
 
     pendingUploads.forEach((pending) => {
-      if (resolvedJobIds.has(pending.job_id) || resolvedNames.has(pending.name)) {
-        onPendingResolved?.(pending.job_id);
+      const isResolvedByJob = pending.job_id ? resolvedJobIds.has(pending.job_id) : false;
+      if (isResolvedByJob || resolvedNames.has(pending.name)) {
+        onPendingResolved?.(pending.client_id);
       }
     });
   }, [normalizedFiles, pendingUploads, onPendingResolved]);
@@ -114,6 +124,23 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
     pendingCountRef.current = pendingUploads.length;
   }, [pendingUploads.length, refetch]);
 
+
+  const handleDelete = async (fileId: string) => {
+    setDeleteError(null);
+    setDeletingIds((prev) => ({ ...prev, [fileId]: true }));
+    try {
+      await deleteFile(fileId, userHash);
+      await refetch();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Falha ao excluir arquivo.');
+    } finally {
+      setDeletingIds((prev) => {
+        const next = { ...prev };
+        delete next[fileId];
+        return next;
+      });
+    }
+  };
   const getFileType = (name: string) => {
     const ext = name.split('.').pop()?.toLowerCase() || '';
     if (ext === 'pdf') return { label: 'PDF', Icon: FileText };
@@ -182,6 +209,10 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
           </div>
         )}
 
+        {!isLoading && !isError && deleteError && (
+          <div className="px-4 pt-4 text-sm text-destructive">{deleteError}</div>
+        )}
+
         {!isLoading && !isError && mergedFiles.length === 0 && (
           <div className="p-6 text-sm text-muted-foreground">Nenhum arquivo enviado.</div>
         )}
@@ -193,13 +224,27 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
                 const type = getFileType(f.name);
                 const Icon = type.Icon;
                 const status = f.status ?? 'ready';
+                const canDelete = status === 'ready' && Boolean(f.id);
+                const isDeleting = Boolean(f.id && deletingIds[f.id]);
                 const statusLabel =
-                  status === 'processing' ? 'Processando...' : status === 'failed' ? 'Falhou' : 'Pronto';
+                  status === 'uploading'
+                    ? 'Enviando...'
+                    : status === 'queued'
+                      ? 'Na fila'
+                      : status === 'processing'
+                        ? 'Processando...'
+                        : status === 'failed'
+                          ? 'Falhou'
+                          : 'Pronto';
                 const statusVariant =
-                  status === 'processing' ? 'secondary' : status === 'failed' ? 'destructive' : 'outline';
+                  status === 'queued' || status === 'processing' || status === 'uploading'
+                    ? 'secondary'
+                    : status === 'failed'
+                      ? 'destructive'
+                      : 'outline';
                 return (
                   <li
-                    key={f.id ?? f.job_id ?? `${f.name}-${index}`}
+                    key={f.id ?? f.job_id ?? f.client_id ?? `${f.name}-${index}`}
                     className={cn(
                       'flex items-center gap-3 rounded-lg border border-border bg-card/50 px-3 py-2'
                     )}
@@ -216,12 +261,32 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
                         <Badge variant={statusVariant} className="text-[10px] px-1.5 py-0.5">
                           {statusLabel}
                         </Badge>
-                        {status === 'processing' && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                        {(status === 'processing' || status === 'uploading') && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                        {canDelete && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={isDeleting}
+                            onClick={() => handleDelete(f.id as string)}
+                            className="h-7 px-2 text-xs"
+                          >
+                            {isDeleting ? 'Excluindo...' : 'Excluir'}
+                          </Button>
+                        )}
                       </div>
                       {status === 'failed' && (
                         <div className="mt-1 text-xs text-destructive">
                           {f.error_message || 'Falha ao processar o arquivo.'}
                         </div>
+                      )}
+                      {status === 'failed' && f.client_id && (
+                        <button
+                          type="button"
+                          onClick={() => onPendingResolved?.(f.client_id as string)}
+                          className="mt-1 text-xs text-muted-foreground underline"
+                        >
+                          Remover
+                        </button>
                       )}
                     </div>
                   </li>

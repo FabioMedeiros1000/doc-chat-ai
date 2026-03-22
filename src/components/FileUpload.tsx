@@ -75,21 +75,39 @@ export function FileUpload({ onUploadSuccess, onUploadQueued }: FileUploadProps)
       userHash = localStorage.getItem('userHash')
     }
 
+    const clientId = crypto.randomUUID();
+
+    onUploadQueued?.({
+      client_id: clientId,
+      name: selectedFile.name,
+      status: 'uploading',
+    });
+
     try {
       const response = await uploadFile(selectedFile, userHash);
       setStatus('success');
       setMessage(response.message || 'File uploaded successfully!');
-      if (response.job_id) {
-        onUploadQueued?.({ job_id: response.job_id, name: selectedFile.name });
-      }
+      onUploadQueued?.({
+        client_id: clientId,
+        job_id: response.job_id,
+        name: selectedFile.name,
+        status: response.status ?? 'queued',
+      });
       setSelectedFile(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
       onUploadSuccess?.();
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to upload file';
       setStatus('error');
-      setMessage(error instanceof Error ? error.message : 'Failed to upload file');
+      setMessage(errorMessage);
+      onUploadQueued?.({
+        client_id: clientId,
+        name: selectedFile.name,
+        status: 'failed',
+        error_message: errorMessage,
+      });
     }
   };
 

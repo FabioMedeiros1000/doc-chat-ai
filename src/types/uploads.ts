@@ -1,4 +1,9 @@
+export type PendingUploadStatus = 'uploading' | 'queued' | 'processing' | 'failed';
+
 export type PendingUpload = {
-  job_id: string;
+  client_id: string;
+  job_id?: string;
   name: string;
+  status: PendingUploadStatus;
+  error_message?: string;
 };
