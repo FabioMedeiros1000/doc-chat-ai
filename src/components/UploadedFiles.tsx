@@ -261,7 +261,7 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
                         <Badge variant={statusVariant} className="text-[10px] px-1.5 py-0.5">
                           {statusLabel}
                         </Badge>
-                        {(status === 'processing' || status === 'uploading') && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                        {(status === 'uploading') && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
                         {canDelete && (
                           <Button
                             variant="ghost"
