@@ -244,7 +244,7 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
                       : 'outline';
                 return (
                   <li
-                    key={f.id ?? f.job_id ?? f.client_id ?? `${f.name}-${index}`}
+                    key={f.id}
                     className={cn(
                       'flex items-center gap-3 rounded-lg border border-border bg-card/50 px-3 py-2'
                     )}

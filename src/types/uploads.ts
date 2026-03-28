@@ -1,4 +1,4 @@
-export type PendingUploadStatus = 'uploading' | 'queued' | 'processing' | 'failed';
+export type PendingUploadStatus = 'uploading' | 'queued' | 'processing' | 'failed' | 'ready';
 
 export type PendingUpload = {
   client_id: string;

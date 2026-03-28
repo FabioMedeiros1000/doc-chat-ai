@@ -24,16 +24,15 @@ export function FileUpload({ onUploadSuccess, onUploadQueued }: FileUploadProps)
 
   const handleFileSelect = (file: File | null) => {
     if (file) {
-      const validTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'];
       const extension = file.name.split('.').pop()?.toLowerCase();
       const isValidExtension = ['pdf', 'docx', 'txt'].includes(extension || '');
       
-      if (validTypes.includes(file.type) || isValidExtension) {
+      if (isValidExtension) {
         setSelectedFile(file);
         setStatus('idle');
         setMessage('');
       } else {
-        setMessage('Please select a PDF, DOCX, or TXT file');
+        setMessage('Por favor, selecione um arquivo PDF, DOCX, ou TXT');
         setStatus('error');
       }
     }
@@ -147,7 +146,7 @@ export function FileUpload({ onUploadSuccess, onUploadQueued }: FileUploadProps)
           
           <div className="text-center">
             <p className="font-medium text-foreground">
-              {isDragOver ? 'Drop your file here' : 'Clique e arraste seu documento aqui'}
+              {isDragOver ? 'Solte o arquivo' : 'Clique e arraste seu documento aqui'}
             </p>
             <p className="text-sm text-muted-foreground mt-1">
               ou clique aqui • {acceptedTypesDisplay}
