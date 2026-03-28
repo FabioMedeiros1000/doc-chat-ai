@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FileText, FileType, File, FolderOpen, RefreshCw, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { FileText, FileType, File, FolderOpen, RefreshCw, Loader2, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 
 interface UploadedFilesProps {
   pendingUploads?: PendingUpload[];
@@ -219,7 +219,7 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
 
         {!isLoading && !isError && mergedFiles.length > 0 && (
           <div className="p-3">
-            <ul className="max-h-[280px] flex gap-4 overflow-y-auto pr-1 scrollbar-thin">
+            <ul className="max-h-[280px] flex flex-wrap gap-4 overflow-y-auto pr-1 scrollbar-thin">
               {mergedFiles.map((f, index) => {
                 const type = getFileType(f.name);
                 const Icon = type.Icon;
@@ -246,31 +246,40 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
                   <li
                     key={f.id}
                     className={cn(
-                      'flex items-center gap-3 rounded-lg border border-border bg-card/50 px-3 py-2'
+                      'min-w-[50px] flex items-center gap-3 rounded-lg border border-border bg-card/50 px-3 py-2'
                     )}
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                       <Icon className="h-5 w-5 text-primary" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-2 cursor-default" title={f.name}>
                         <div className="font-medium text-foreground truncate">{f.name}</div>
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0.5">
-                          {type.label}
-                        </Badge>
-                        <Badge variant={statusVariant} className="text-[10px] px-1.5 py-0.5">
-                          {statusLabel}
-                        </Badge>
-                        {(status === 'uploading') && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0.5">
+                            {type.label}
+                          </Badge>
+                          <Badge variant={statusVariant} className="text-[10px] px-1.5 py-0.5">
+                            {statusLabel}
+                          </Badge>
+                          {status === 'uploading' && (
+                            <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+                          )}
+                        </div>
                         {canDelete && (
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="icon"
                             disabled={isDeleting}
                             onClick={() => handleDelete(f.id as string)}
-                            className="h-7 px-2 text-xs"
+                            className="h-7 w-7"
                           >
-                            {isDeleting ? 'Excluindo...' : 'Excluir'}
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">
+                              {isDeleting ? 'Excluindo...' : 'Excluir'}
+                            </span>
                           </Button>
                         )}
                       </div>
