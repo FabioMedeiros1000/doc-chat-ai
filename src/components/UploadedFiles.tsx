@@ -165,25 +165,38 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
         <button
           type="button"
           onClick={() => setIsFileExpanded(!isFileExpanded)}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          className="flex justify-between min-w-0 flex-1 items-center gap-3 text-left"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-            <FolderOpen className="h-5 w-5 text-primary" />
+          <div className='flex gap-4'>
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
+              <FolderOpen className="h-5 w-5 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-foreground">Seus documentos</div>
+              <div className="text-xs text-muted-foreground">{headerSubtitle}</div>
+            </div>
           </div>
-          <div className="min-w-0">
-            <div className="text-sm font-semibold text-foreground">Seus documentos</div>
-            <div className="text-xs text-muted-foreground">{headerSubtitle}</div>
+          <div className='flex items-center gap-2'>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9"
+              onClick={(event) => {
+                event.stopPropagation();
+                refetch();
+              }}
+            >
+              {isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              <span className="sr-only">Atualizar</span>
+            </Button>
+            {isFileExpanded ? (
+              <ChevronUp className="ml-auto h-5 w-5 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="ml-auto h-5 w-5 text-muted-foreground" />
+            )}
           </div>
-          {isFileExpanded ? (
-            <ChevronUp className="ml-auto h-5 w-5 text-muted-foreground" />
-          ) : (
-            <ChevronDown className="ml-auto h-5 w-5 text-muted-foreground" />
-          )}
         </button>
-        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => refetch()}>
-          {isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-          <span className="sr-only">Atualizar</span>
-        </Button>
       </div>
 
       <div
