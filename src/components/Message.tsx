@@ -6,6 +6,7 @@ export interface MessageData {
   role: 'user' | 'ai';
   content: string;
   timestamp: Date;
+  isPending?: boolean;
 }
 
 interface MessageProps {
@@ -44,7 +45,9 @@ export function Message({ message }: MessageProps) {
           "text-xs mt-2 opacity-70",
           isUser ? "text-right" : "text-left"
         )}>
-          {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          {message.isPending
+            ? 'Enviando...'
+            : message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </p>
       </div>
     </div>

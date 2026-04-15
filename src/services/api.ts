@@ -4,8 +4,19 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 export const API_ENDPOINTS = {
   upload: `${API_BASE_URL}/upload`,
   chat: `${API_BASE_URL}/chat`,
+  chatHistory: `${API_BASE_URL}/chat/history`,
   files: `${API_BASE_URL}/files`,
 } as const;
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
 
 export type FileMeta = {
   id?: string;
@@ -16,6 +27,30 @@ export type FileMeta = {
   size?: number;
   uploadedAt?: string;
 };
+
+export type ChatMessageRole = 'user' | 'assistant' | 'ai';
+export type ChatMessageStatus = 'pending' | 'processing' | 'completed' | 'failed';
+
+export type ChatHistoryItem = {
+  role: ChatMessageRole;
+  content: string;
+  status?: ChatMessageStatus | string;
+  created_at: string;
+};
+
+async function extractErrorMessage(response: Response, fallbackMessage: string): Promise<string> {
+  const contentType = response.headers.get('content-type') || '';
+
+  if (contentType.includes('application/json')) {
+    const data = await response.json().catch(() => null);
+    if (data?.detail) return String(data.detail);
+    if (data?.message) return String(data.message);
+    if (typeof data?.error === 'string') return data.error;
+  }
+
+  const text = await response.text().catch(() => '');
+  return text || fallbackMessage;
+}
 
 // Upload file to backend
 export async function uploadFile(
@@ -32,19 +67,7 @@ export async function uploadFile(
   });
 
   if (!response.ok) {
-    let message = 'Failed to upload file';
-    const contentType = response.headers.get('content-type') || '';
-
-    if (contentType.includes('application/json')) {
-      const data = await response.json().catch(() => null);
-      if (data?.detail) message = String(data.detail);
-      else if (data?.message) message = String(data.message);
-    } else {
-      const error = await response.text();
-      if (error) message = error;
-    }
-
-    throw new Error(message);
+    throw new ApiError(await extractErrorMessage(response, 'Failed to upload file'), response.status);
   }
 
   return response.json();
@@ -60,22 +83,28 @@ export async function listFiles(userHash?: string): Promise<FileMeta[]> {
   });
 
   if (!response.ok) {
-    let message = 'Failed to list files';
-    const contentType = response.headers.get('content-type') || '';
-
-    if (contentType.includes('application/json')) {
-      const data = await response.json().catch(() => null);
-      if (data?.detail) message = String(data.detail);
-    } else {
-      const text = await response.text();
-      if (text) message = text;
-    }
+    const message = await extractErrorMessage(response, 'Failed to list files');
 
     if (message.toLowerCase().includes('no files found')) {
       return [];
     }
 
-    throw new Error(message);
+    throw new ApiError(message, response.status);
+  }
+
+  return response.json();
+}
+
+export async function getChatHistory(userHash: string): Promise<ChatHistoryItem[]> {
+  const url = new URL(API_ENDPOINTS.chatHistory);
+  url.searchParams.set('userHash', userHash);
+
+  const response = await fetch(url.toString(), {
+    method: 'GET',
+  });
+
+  if (!response.ok) {
+    throw new ApiError(await extractErrorMessage(response, 'Failed to load chat history'), response.status);
   }
 
   return response.json();
@@ -92,8 +121,7 @@ export async function sendChatMessage(question: string, userHash: string): Promi
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(error || 'Failed to get response');
+    throw new ApiError(await extractErrorMessage(response, 'Failed to get response'), response.status);
   }
 
   return response.json();
@@ -110,19 +138,7 @@ export async function deleteFile(fileId: string, userHash: string): Promise<{ su
   });
 
   if (!response.ok) {
-    let message = 'Failed to delete file';
-    const contentType = response.headers.get('content-type') || '';
-
-    if (contentType.includes('application/json')) {
-      const data = await response.json().catch(() => null);
-      if (data?.detail) message = String(data.detail);
-      else if (data?.message) message = String(data.message);
-    } else {
-      const text = await response.text();
-      if (text) message = text;
-    }
-
-    throw new Error(message);
+    throw new ApiError(await extractErrorMessage(response, 'Failed to delete file'), response.status);
   }
 
   return response.json();
