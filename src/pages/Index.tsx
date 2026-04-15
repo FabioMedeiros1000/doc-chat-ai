@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Header } from '@/components/Header';
+import { OpenAIKeySettings } from '@/components/OpenAIKeySettings';
 import { UploadSection } from '@/components/UploadSection';
 import { UploadedFiles } from '@/components/UploadedFiles';
 import { Chat } from '@/components/Chat';
@@ -46,6 +47,8 @@ const Index = () => {
             onUploadSuccess={handleUploadSuccess}
             onUploadQueued={handleUploadQueued}
           />
+
+          <OpenAIKeySettings />
 
           <div className="mb-4">
             <UploadedFiles pendingUploads={pendingUploads} onPendingResolved={handlePendingResolved} />

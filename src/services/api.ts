@@ -45,6 +45,10 @@ export type DeleteChatHistoryResponse = {
   user_hash: string;
 };
 
+export type ApiRequestOptions = {
+  openAIApiKey?: string;
+};
+
 async function extractErrorMessage(response: Response, fallbackMessage: string): Promise<string> {
   const contentType = response.headers.get('content-type') || '';
 
@@ -59,10 +63,32 @@ async function extractErrorMessage(response: Response, fallbackMessage: string):
   return text || fallbackMessage;
 }
 
+function buildOptionalHeaders(options?: ApiRequestOptions): HeadersInit | undefined {
+  const openAIApiKey = options?.openAIApiKey?.trim();
+  if (!openAIApiKey) return undefined;
+
+  return {
+    'X-OpenAI-API-Key': openAIApiKey,
+  };
+}
+
+export function isLikelyOpenAIKeyError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+
+  const message = error.message.toLowerCase();
+  return (
+    message.includes('api key') ||
+    message.includes('openai') ||
+    message.includes('incorrect_api_key') ||
+    message.includes('invalid authentication')
+  );
+}
+
 // Upload file to backend
 export async function uploadFile(
   file: File,
-  userHash: string
+  userHash: string,
+  options?: ApiRequestOptions
 ): Promise<{ success: boolean; message: string; job_id?: string; status?: 'queued' | 'processing' | 'ready' | 'failed' }> {
   const formData = new FormData();
   formData.append('file', file);
@@ -70,6 +96,7 @@ export async function uploadFile(
 
   const response = await fetch(API_ENDPOINTS.upload, {
     method: 'POST',
+    headers: buildOptionalHeaders(options),
     body: formData,
   });
 
@@ -133,11 +160,16 @@ export async function deleteChatHistory(userHash: string): Promise<DeleteChatHis
 }
 
 // Send chat message to backend
-export async function sendChatMessage(question: string, userHash: string): Promise<{ answer: string }> {
+export async function sendChatMessage(
+  question: string,
+  userHash: string,
+  options?: ApiRequestOptions
+): Promise<{ answer: string }> {
   const response = await fetch(API_ENDPOINTS.chat, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      ...buildOptionalHeaders(options),
     },
     body: JSON.stringify({ question, userHash }),
   });

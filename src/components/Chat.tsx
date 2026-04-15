@@ -13,6 +13,7 @@ import {
   ApiError,
   deleteChatHistory,
   getChatHistory,
+  isLikelyOpenAIKeyError,
   sendChatMessage,
   type ChatHistoryItem,
 } from "@/services/api";
@@ -28,6 +29,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useOpenAIApiKey } from "@/hooks/use-openai-api-key";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -74,6 +76,7 @@ export function Chat() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { apiKey, hasUserApiKey } = useOpenAIApiKey();
   const userHash = getUserHash();
 
   const {
@@ -97,7 +100,10 @@ export function Chat() {
     }: {
       question: string;
       currentUserHash: string;
-    }) => sendChatMessage(question, currentUserHash),
+    }) =>
+      sendChatMessage(question, currentUserHash, {
+        openAIApiKey: apiKey,
+      }),
   });
 
   const deleteMutation = useMutation({
@@ -167,7 +173,11 @@ export function Chat() {
     } catch (error) {
       setPendingQuestion(null);
       setInput(question);
-      setChatError(getFriendlySendError(error));
+      setChatError(
+        hasUserApiKey && isLikelyOpenAIKeyError(error)
+          ? "Sua OpenAI API key parece invalida ou sem permissao. Revise a chave da sessao para voltar a enviar mensagens."
+          : getFriendlySendError(error),
+      );
     }
   };
 
