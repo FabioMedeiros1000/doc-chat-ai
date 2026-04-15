@@ -1,9 +1,9 @@
-import { User, Bot } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { User, Bot } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export interface MessageData {
   id: string;
-  role: 'user' | 'ai';
+  role: "user" | "ai";
   content: string;
   timestamp: Date;
   isPending?: boolean;
@@ -14,40 +14,49 @@ interface MessageProps {
 }
 
 export function Message({ message }: MessageProps) {
-  const isUser = message.role === 'user';
+  const isUser = message.role === "user";
 
   return (
     <div
       className={cn(
         "mt-3 flex gap-3 animate-fade-in",
-        isUser ? "flex-row-reverse" : "flex-row"
+        isUser ? "flex-row-reverse" : "flex-row",
       )}
     >
       <div
         className={cn(
           "flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center",
-          isUser ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+          isUser
+            ? "bg-primary text-primary-foreground"
+            : "bg-muted text-muted-foreground",
         )}
       >
         {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
       </div>
-      
+
       <div
         className={cn(
           "max-w-[80%] rounded-2xl px-4 py-3",
-          isUser 
-            ? "bg-user-message text-user-message-foreground rounded-br-md" 
-            : "bg-ai-message text-ai-message-foreground rounded-bl-md"
+          isUser
+            ? "bg-user-message text-user-message-foreground rounded-br-md"
+            : "bg-ai-message text-ai-message-foreground rounded-bl-md",
         )}
       >
-        <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
-        <p className={cn(
-          "text-xs mt-2 opacity-70",
-          isUser ? "text-right" : "text-left"
-        )}>
+        <p className="text-sm leading-relaxed whitespace-pre-wrap">
+          {message.content}
+        </p>
+        <p
+          className={cn(
+            "text-xs mt-2 opacity-70",
+            isUser ? "text-right" : "text-left",
+          )}
+        >
           {message.isPending
-            ? 'Enviando...'
-            : message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            ? "Enviando..."
+            : message.timestamp.toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
         </p>
       </div>
     </div>

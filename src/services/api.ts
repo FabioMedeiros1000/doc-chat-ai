@@ -38,6 +38,13 @@ export type ChatHistoryItem = {
   created_at: string;
 };
 
+export type DeleteChatHistoryResponse = {
+  success: boolean;
+  message: string;
+  deleted_count: number;
+  user_hash: string;
+};
+
 async function extractErrorMessage(response: Response, fallbackMessage: string): Promise<string> {
   const contentType = response.headers.get('content-type') || '';
 
@@ -105,6 +112,21 @@ export async function getChatHistory(userHash: string): Promise<ChatHistoryItem[
 
   if (!response.ok) {
     throw new ApiError(await extractErrorMessage(response, 'Failed to load chat history'), response.status);
+  }
+
+  return response.json();
+}
+
+export async function deleteChatHistory(userHash: string): Promise<DeleteChatHistoryResponse> {
+  const url = new URL(API_ENDPOINTS.chatHistory);
+  url.searchParams.set('userHash', userHash);
+
+  const response = await fetch(url.toString(), {
+    method: 'DELETE',
+  });
+
+  if (!response.ok) {
+    throw new ApiError(await extractErrorMessage(response, 'Failed to delete chat history'), response.status);
   }
 
   return response.json();
