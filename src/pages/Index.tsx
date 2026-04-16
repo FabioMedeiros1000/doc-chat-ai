@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Header } from '@/components/Header';
-import { OpenAIKeySettings } from '@/components/OpenAIKeySettings';
-import { UploadSection } from '@/components/UploadSection';
-import { UploadedFiles } from '@/components/UploadedFiles';
-import { Chat } from '@/components/Chat';
-import type { PendingUpload } from '@/types/uploads';
+import { useState } from "react";
+import { Header } from "@/components/Header";
+import { OpenAIKeySettings } from "@/components/OpenAIKeySettings";
+import { UploadSection } from "@/components/UploadSection";
+import { UploadedFiles } from "@/components/UploadedFiles";
+import { Chat } from "@/components/Chat";
+import type { PendingUpload } from "@/types/uploads";
 
 const Index = () => {
   const [isUploadExpanded, setIsUploadExpanded] = useState(true);
@@ -18,7 +18,9 @@ const Index = () => {
 
   const handleUploadQueued = (upload: PendingUpload) => {
     setPendingUploads((prev) => {
-      const index = prev.findIndex((item) => item.client_id === upload.client_id);
+      const index = prev.findIndex(
+        (item) => item.client_id === upload.client_id,
+      );
       if (index === -1) return [...prev, upload];
       const next = [...prev];
       next[index] = { ...next[index], ...upload };
@@ -27,19 +29,23 @@ const Index = () => {
   };
 
   const handlePendingResolved = (clientId: string) => {
-    setPendingUploads((prev) => prev.filter((item) => item.client_id !== clientId));
+    setPendingUploads((prev) =>
+      prev.filter((item) => item.client_id !== clientId),
+    );
   };
 
   const onToggleExpanded = () => {
     setIsUploadExpanded(!isUploadExpanded);
-  }
+  };
 
   return (
     <div className="flex flex-col min-h-[100dvh] bg-background">
       <Header />
-      
+
       <main className="flex-1 flex flex-col overflow-hidden">
-        <div className="container mx-auto px-4 py-4 flex flex-col h-full max-w-4xl">         
+        <div className="container mx-auto px-4 py-4 flex flex-col h-full max-w-4xl">
+          <OpenAIKeySettings />
+
           <UploadSection
             isUploadExpanded={isUploadExpanded}
             hasUploadedFile={hasUploadedFile}
@@ -48,10 +54,11 @@ const Index = () => {
             onUploadQueued={handleUploadQueued}
           />
 
-          <OpenAIKeySettings />
-
           <div className="mb-4">
-            <UploadedFiles pendingUploads={pendingUploads} onPendingResolved={handlePendingResolved} />
+            <UploadedFiles
+              pendingUploads={pendingUploads}
+              onPendingResolved={handlePendingResolved}
+            />
           </div>
 
           {/* Chat Section */}
