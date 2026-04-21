@@ -67,7 +67,11 @@ function getFriendlySendError(error: unknown): string {
   return "Nao foi possivel enviar sua pergunta. Tente novamente.";
 }
 
-export function Chat() {
+type ChatProps = {
+  selectedDocumentIds: string[];
+};
+
+export function Chat({ selectedDocumentIds }: ChatProps) {
   const [input, setInput] = useState("");
   const [chatError, setChatError] = useState<string | null>(null);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
@@ -103,6 +107,7 @@ export function Chat() {
     }) =>
       sendChatMessage(question, currentUserHash, {
         openAIApiKey: apiKey,
+        documentIds: selectedDocumentIds,
       }),
   });
 
@@ -176,6 +181,9 @@ export function Chat() {
       setChatError(
         hasUserApiKey && isLikelyOpenAIKeyError(error)
           ? "Sua OpenAI API key parece invalida ou sem permissao. Revise a chave da sessao para voltar a enviar mensagens."
+          : error instanceof ApiError &&
+              error.message.toLowerCase().includes("invalid documentids")
+            ? "Um ou mais documentos selecionados nao estao mais disponiveis. Atualize a lista de arquivos e tente novamente."
           : getFriendlySendError(error),
       );
     }
@@ -318,6 +326,11 @@ export function Chat() {
       </div>
 
       <div className="border-t border-border p-4 bg-card/50 backdrop-blur-sm">
+        <div className="mb-3 text-xs text-muted-foreground">
+          {selectedDocumentIds.length > 0
+            ? `${selectedDocumentIds.length} documento(s) selecionado(s) para a resposta`
+            : "Todos os documentos serao considerados"}
+        </div>
         <div className="mb-3 flex items-center justify-between gap-3">
           <div className="text-xs text-muted-foreground">
             {userHash &&

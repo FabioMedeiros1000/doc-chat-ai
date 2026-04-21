@@ -10,6 +10,8 @@ const Index = () => {
   const [isUploadExpanded, setIsUploadExpanded] = useState(true);
   const [hasUploadedFile, setHasUploadedFile] = useState(false);
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
+  const [selectedDocumentIds, setSelectedDocumentIds] = useState<string[]>([]);
+  const [readyDocumentIds, setReadyDocumentIds] = useState<string[]>([]);
 
   const handleUploadSuccess = () => {
     setHasUploadedFile(true);
@@ -38,6 +40,11 @@ const Index = () => {
     setIsUploadExpanded(!isUploadExpanded);
   };
 
+  const handleReadyDocumentIdsChange = (ids: string[]) => {
+    setReadyDocumentIds(ids);
+    setSelectedDocumentIds((prev) => prev.filter((id) => ids.includes(id)));
+  };
+
   return (
     <div className="flex flex-col min-h-[100dvh] bg-background">
       <Header />
@@ -58,12 +65,19 @@ const Index = () => {
             <UploadedFiles
               pendingUploads={pendingUploads}
               onPendingResolved={handlePendingResolved}
+              selectedDocumentIds={selectedDocumentIds}
+              onSelectedDocumentIdsChange={setSelectedDocumentIds}
+              onReadyDocumentIdsChange={handleReadyDocumentIdsChange}
             />
           </div>
 
           {/* Chat Section */}
           <div className="flex-1 bg-card rounded-xl border border-border flex flex-col min-h-0 overflow-hidden">
-            <Chat />
+            <Chat
+              selectedDocumentIds={selectedDocumentIds.filter((id) =>
+                readyDocumentIds.includes(id),
+              )}
+            />
           </div>
         </div>
       </main>

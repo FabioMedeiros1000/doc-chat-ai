@@ -47,6 +47,7 @@ export type DeleteChatHistoryResponse = {
 
 export type ApiRequestOptions = {
   openAIApiKey?: string;
+  documentIds?: string[];
 };
 
 async function extractErrorMessage(response: Response, fallbackMessage: string): Promise<string> {
@@ -165,13 +166,22 @@ export async function sendChatMessage(
   userHash: string,
   options?: ApiRequestOptions
 ): Promise<{ answer: string }> {
+  const documentIds = options?.documentIds?.filter((item) => item && item.trim()) ?? [];
+  const payload: { question: string; userHash: string; documentIds?: string[] } = {
+    question,
+    userHash,
+  };
+  if (documentIds.length > 0) {
+    payload.documentIds = documentIds;
+  }
+
   const response = await fetch(API_ENDPOINTS.chat, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       ...buildOptionalHeaders(options),
     },
-    body: JSON.stringify({ question, userHash }),
+    body: JSON.stringify(payload),
   });
 
   if (!response.ok) {

@@ -11,11 +11,20 @@ import { FileText, FileType, File, FolderOpen, RefreshCw, Loader2, ChevronDown, 
 interface UploadedFilesProps {
   pendingUploads?: PendingUpload[];
   onPendingResolved?: (clientId: string) => void;
+  selectedDocumentIds: string[];
+  onSelectedDocumentIdsChange: (ids: string[]) => void;
+  onReadyDocumentIdsChange?: (ids: string[]) => void;
 }
 
 type DisplayFile = FileMeta & { client_id?: string };
 
-export function UploadedFiles({ pendingUploads = [], onPendingResolved }: UploadedFilesProps) {
+export function UploadedFiles({
+  pendingUploads = [],
+  onPendingResolved,
+  selectedDocumentIds,
+  onSelectedDocumentIdsChange,
+  onReadyDocumentIdsChange,
+}: UploadedFilesProps) {
   const [isFileExpanded, setIsFileExpanded] = useState(true);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deletingIds, setDeletingIds] = useState<Record<string, boolean>>({});
@@ -96,6 +105,23 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
     });
   }, [normalizedFiles, pendingUploads]);
 
+  const readyFiles = useMemo(
+    () => mergedFiles.filter((file) => file.status === 'ready' && Boolean(file.id)),
+    [mergedFiles]
+  );
+
+  const readyDocumentIds = useMemo(
+    () => readyFiles.map((file) => file.id as string),
+    [readyFiles]
+  );
+
+  const selectedReadyCount = useMemo(
+    () => selectedDocumentIds.filter((id) => readyDocumentIds.includes(id)).length,
+    [readyDocumentIds, selectedDocumentIds]
+  );
+
+  const allReadySelected = readyDocumentIds.length > 0 && selectedReadyCount === readyDocumentIds.length;
+
   useEffect(() => {
     if (pendingUploads.length === 0) return;
 
@@ -123,6 +149,33 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
     }
     pendingCountRef.current = pendingUploads.length;
   }, [pendingUploads.length, refetch]);
+
+  useEffect(() => {
+    onReadyDocumentIdsChange?.(readyDocumentIds);
+  }, [onReadyDocumentIdsChange, readyDocumentIds]);
+
+  useEffect(() => {
+    const validSelection = selectedDocumentIds.filter((id) => readyDocumentIds.includes(id));
+    if (validSelection.length !== selectedDocumentIds.length) {
+      onSelectedDocumentIdsChange(validSelection);
+    }
+  }, [onSelectedDocumentIdsChange, readyDocumentIds, selectedDocumentIds]);
+
+  const toggleDocumentSelection = (fileId: string, checked: boolean) => {
+    if (checked) {
+      onSelectedDocumentIdsChange([...selectedDocumentIds, fileId]);
+      return;
+    }
+    onSelectedDocumentIdsChange(selectedDocumentIds.filter((id) => id !== fileId));
+  };
+
+  const selectAllReady = () => {
+    onSelectedDocumentIdsChange(readyDocumentIds);
+  };
+
+  const clearSelection = () => {
+    onSelectedDocumentIdsChange([]);
+  };
 
 
   const handleDelete = async (fileId: string) => {
@@ -232,6 +285,33 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
 
         {!isLoading && !isError && mergedFiles.length > 0 && (
           <div className="p-3">
+            <div className="mb-3 flex items-center justify-between gap-2 px-1">
+              <div className="text-xs text-muted-foreground">
+                {selectedReadyCount > 0
+                  ? `${selectedReadyCount} documento(s) selecionado(s)`
+                  : 'Nenhum documento selecionado (chat usara todos)'}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={selectAllReady}
+                  disabled={readyDocumentIds.length === 0 || allReadySelected}
+                >
+                  Selecionar todos
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearSelection}
+                  disabled={selectedReadyCount === 0}
+                >
+                  Limpar
+                </Button>
+              </div>
+            </div>
             <ul className="max-h-[280px] flex flex-wrap gap-4 overflow-y-auto pr-1 scrollbar-thin">
               {mergedFiles.map((f, index) => {
                 const type = getFileType(f.name);
@@ -239,6 +319,8 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
                 const status = f.status ?? 'ready';
                 const canDelete = status === 'ready' && Boolean(f.id);
                 const isDeleting = Boolean(f.id && deletingIds[f.id]);
+                const canSelect = status === 'ready' && Boolean(f.id);
+                const isSelected = Boolean(f.id && selectedDocumentIds.includes(f.id));
                 const statusLabel =
                   status === 'uploading'
                     ? 'Enviando...'
@@ -262,6 +344,14 @@ export function UploadedFiles({ pendingUploads = [], onPendingResolved }: Upload
                       'min-w-[50px] flex items-center gap-3 rounded-lg border border-border bg-card/50 px-3 py-2'
                     )}
                   >
+                    <input
+                      type="checkbox"
+                      aria-label={`Selecionar ${f.name}`}
+                      checked={isSelected}
+                      disabled={!canSelect}
+                      onChange={(event) => toggleDocumentSelection(f.id as string, event.target.checked)}
+                      className="h-4 w-4 rounded border-input"
+                    />
                     <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                       <Icon className="h-5 w-5 text-primary" />
                     </div>
