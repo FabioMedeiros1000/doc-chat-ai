@@ -32,6 +32,7 @@ export type ChatMessageRole = 'user' | 'assistant' | 'ai';
 export type ChatMessageStatus = 'pending' | 'processing' | 'completed' | 'failed';
 
 export type ChatHistoryItem = {
+  id: number;
   role: ChatMessageRole;
   content: string;
   status?: ChatMessageStatus | string;
@@ -49,6 +50,20 @@ export type ApiRequestOptions = {
   openAIApiKey?: string;
   documentIds?: string[];
 };
+
+const ISO_TZ_SUFFIX_REGEX = /(Z|[+\-]\d{2}:\d{2})$/i;
+
+export function parseApiUtcDate(value: string): Date {
+  const normalized = value.trim();
+  if (!normalized) {
+    return new Date(NaN);
+  }
+
+  const withTimezone = ISO_TZ_SUFFIX_REGEX.test(normalized)
+    ? normalized
+    : `${normalized}Z`;
+  return new Date(withTimezone);
+}
 
 async function extractErrorMessage(response: Response, fallbackMessage: string): Promise<string> {
   const contentType = response.headers.get('content-type') || '';

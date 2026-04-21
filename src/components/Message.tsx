@@ -1,6 +1,14 @@
 import { User, Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+const resolvedDisplayTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const timeFormatter = new Intl.DateTimeFormat([], {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: resolvedDisplayTimezone,
+});
+
 export interface MessageData {
   id: string;
   role: "user" | "ai";
@@ -53,10 +61,7 @@ export function Message({ message }: MessageProps) {
         >
           {message.isPending
             ? "Enviando..."
-            : message.timestamp.toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+            : timeFormatter.format(message.timestamp)}
         </p>
       </div>
     </div>
