@@ -14,6 +14,7 @@ import {
   deleteChatHistory,
   getChatHistory,
   isLikelyOpenAIKeyError,
+  parseApiUtcDate,
   sendChatMessage,
   type ChatHistoryItem,
 } from "@/services/api";
@@ -44,20 +45,33 @@ function normalizeRole(role: ChatHistoryItem["role"]): MessageData["role"] {
 }
 
 function mapHistoryToMessages(items: ChatHistoryItem[]): MessageData[] {
-  return items.map((item, index) => ({
-    id: `${item.created_at}-${item.role}-${index}`,
+  return items.map((item) => ({
+    id: String(item.id),
     role: normalizeRole(item.role),
     content: item.content,
-    timestamp: new Date(item.created_at),
+    timestamp: parseApiUtcDate(item.created_at),
   }));
 }
 
 function getFriendlySendError(error: unknown): string {
+  if (
+    error instanceof ApiError &&
+    error.status === 401 &&
+    isLikelyOpenAIKeyError(error)
+  ) {
+    return "A chave da OpenAI esta invalida. Revise a chave informada para continuar.";
+  }
+
   if (error instanceof ApiError && error.status === 429) {
-    return (
-      error.message ||
-      "Voce atingiu o limite de tokens para este chat. Tente novamente mais tarde."
-    );
+    return "Voce atingiu o limite de uso sem chave de API. Adicione sua OpenAI API key para continuar.";
+  }
+
+  if (
+    error instanceof Error &&
+    (error.message.toLowerCase().includes("token limit exceeded") ||
+      error.message.toLowerCase().includes("limite de tokens"))
+  ) {
+    return "Voce atingiu o limite de uso sem chave de API. Adicione sua OpenAI API key para continuar.";
   }
 
   if (error instanceof Error && error.message) {
@@ -179,8 +193,9 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
       setPendingQuestion(null);
       setInput(question);
       setChatError(
-        hasUserApiKey && isLikelyOpenAIKeyError(error)
-          ? "Sua OpenAI API key parece invalida ou sem permissao. Revise a chave da sessao para voltar a enviar mensagens."
+        (hasUserApiKey && isLikelyOpenAIKeyError(error)) ||
+          (error instanceof ApiError && error.status === 401 && isLikelyOpenAIKeyError(error))
+          ? "Sua OpenAI API key parece inválida ou sem permissão. Revise a chave da sessão para voltar a enviar mensagens."
           : error instanceof ApiError &&
               error.message.toLowerCase().includes("invalid documentids")
             ? "Um ou mais documentos selecionados nao estao mais disponiveis. Atualize a lista de arquivos e tente novamente."
