@@ -92,27 +92,34 @@ export function OpenAIKeySettings() {
           </div>
         )}
 
-        <div className="flex flex-col gap-3 md:flex-row">
+        {!hasUserApiKey && (
+          <div className="flex flex-col gap-3 md:flex-row">
           <Input
             type="password"
             value={draftKey}
+            disabled={hasUserApiKey}
             onChange={(event) => {
               setDraftKey(event.target.value);
               if (localError) setLocalError(null);
             }}
-            placeholder={
-              hasUserApiKey ? "Substituir chave ativa" : "Cole sua API key"
-            }
+            placeholder="Cole sua API key"
             autoComplete="off"
           />
           <Button
             type="button"
             onClick={handleSave}
-            disabled={!draftKey.trim()}
+            disabled={hasUserApiKey || !draftKey.trim()}
           >
             Salvar na sessão
           </Button>
         </div>
+        )}
+
+        {hasUserApiKey && (
+          <div className="text-xs text-muted-foreground">
+            Para trocar a chave, remova a atual e depois informe a nova.
+          </div>
+        )}
 
         {localError && (
           <div className="text-sm text-destructive">{localError}</div>
