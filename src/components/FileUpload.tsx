@@ -1,9 +1,9 @@
 import { useState, useRef } from 'react';
 import { Upload, FileText, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
-import { isLikelyOpenAIKeyError, uploadFile } from '@/services/api';
+import { uploadFile } from '@/services/api';
 import type { PendingUpload } from '@/types/uploads';
 import { Button } from '@/components/ui/button';
-import { useOpenAIApiKey } from '@/hooks/use-openai-api-key';
+import { useLLMSettings } from '@/hooks/use-llm-settings';
 import { cn } from '@/lib/utils';
 
 type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
@@ -19,7 +19,7 @@ export function FileUpload({ onUploadSuccess, onUploadQueued }: FileUploadProps)
   const [message, setMessage] = useState<string>('');
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { apiKey, hasUserApiKey } = useOpenAIApiKey();
+  const { settings } = useLLMSettings();
 
   const acceptedTypes = '.pdf,.docx,.txt';
   const acceptedTypesDisplay = 'PDF, DOCX, TXT';
@@ -86,7 +86,7 @@ export function FileUpload({ onUploadSuccess, onUploadQueued }: FileUploadProps)
 
     try {
       const response = await uploadFile(selectedFile, userHash, {
-        openAIApiKey: apiKey,
+        llm: settings,
       });
       setStatus('success');
       setMessage(response.message || 'File uploaded successfully!');
@@ -102,11 +102,7 @@ export function FileUpload({ onUploadSuccess, onUploadQueued }: FileUploadProps)
       }
       onUploadSuccess?.();
     } catch (error) {
-      const errorMessage = hasUserApiKey && isLikelyOpenAIKeyError(error)
-        ? 'Sua OpenAI API key parece invalida ou sem permissao para embeddings. Revise a chave da sessao e tente novamente.'
-        : error instanceof Error
-          ? error.message
-          : 'Failed to upload file';
+      const errorMessage = error instanceof Error ? error.message : 'Failed to upload file';
       setStatus('error');
       setMessage(errorMessage);
       onUploadQueued?.({

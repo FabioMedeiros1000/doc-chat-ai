@@ -46,10 +46,39 @@ export type DeleteChatHistoryResponse = {
   user_hash: string;
 };
 
+export type LLMSettings = {
+  provider: string;
+  apiKey: string;
+  chatModel: string;
+  embeddingModel: string;
+};
+
+export type LLMProvider = {
+  id: string;
+  label: string;
+  chat_models: string[];
+  embedding_models: string[];
+};
+
+export type LLMProvidersResponse = {
+  default_provider: string;
+  providers: LLMProvider[];
+};
+
 export type ApiRequestOptions = {
-  openAIApiKey?: string;
+  llm?: LLMSettings | null;
   documentIds?: string[];
 };
+
+export async function listProviders(): Promise<LLMProvidersResponse> {
+  const response = await fetch(`${API_BASE_URL}/providers`);
+
+  if (!response.ok) {
+    throw new ApiError(await extractErrorMessage(response, 'Failed to load providers'), response.status);
+  }
+
+  return response.json();
+}
 
 const ISO_TZ_SUFFIX_REGEX = /(Z|[+\-]\d{2}:\d{2})$/i;
 
@@ -80,24 +109,15 @@ async function extractErrorMessage(response: Response, fallbackMessage: string):
 }
 
 function buildOptionalHeaders(options?: ApiRequestOptions): HeadersInit | undefined {
-  const openAIApiKey = options?.openAIApiKey?.trim();
-  if (!openAIApiKey) return undefined;
+  const llm = options?.llm;
+  if (!llm?.apiKey) return undefined;
 
   return {
-    'X-OpenAI-API-Key': openAIApiKey,
+    'X-LLM-Provider': llm.provider,
+    'X-LLM-API-Key': llm.apiKey,
+    'X-LLM-Chat-Model': llm.chatModel,
+    'X-LLM-Embedding-Model': llm.embeddingModel,
   };
-}
-
-export function isLikelyOpenAIKeyError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-
-  const message = error.message.toLowerCase();
-  return (
-    message.includes('api key') ||
-    message.includes('openai') ||
-    message.includes('incorrect_api_key') ||
-    message.includes('invalid authentication')
-  );
 }
 
 // Upload file to backend

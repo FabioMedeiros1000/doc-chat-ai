@@ -13,7 +13,6 @@ import {
   ApiError,
   deleteChatHistory,
   getChatHistory,
-  isLikelyOpenAIKeyError,
   parseApiUtcDate,
   sendChatMessage,
   type ChatHistoryItem,
@@ -30,7 +29,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useOpenAIApiKey } from "@/hooks/use-openai-api-key";
+import { useLLMSettings } from "@/hooks/use-llm-settings";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -54,26 +53,11 @@ function mapHistoryToMessages(items: ChatHistoryItem[]): MessageData[] {
 }
 
 function getFriendlySendError(error: unknown): string {
-  if (
-    error instanceof ApiError &&
-    error.status === 401 &&
-    isLikelyOpenAIKeyError(error)
-  ) {
-    return "A chave da OpenAI esta invalida. Revise a chave informada para continuar.";
+  if (error instanceof ApiError && error.message.toLowerCase().includes("invalid documentids")) {
+    return "Um ou mais documentos selecionados nao estao mais disponiveis. Atualize a lista de arquivos e tente novamente.";
   }
 
-  if (error instanceof ApiError && error.status === 429) {
-    return "Voce atingiu o limite de uso sem chave de API. Adicione sua OpenAI API key para continuar.";
-  }
-
-  if (
-    error instanceof Error &&
-    (error.message.toLowerCase().includes("token limit exceeded") ||
-      error.message.toLowerCase().includes("limite de tokens"))
-  ) {
-    return "Voce atingiu o limite de uso sem chave de API. Adicione sua OpenAI API key para continuar.";
-  }
-
+  // Erros de chave (401) e de limite (429) ja chegam da API com texto explicativo
   if (error instanceof Error && error.message) {
     return error.message;
   }
@@ -94,7 +78,7 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { apiKey, hasUserApiKey } = useOpenAIApiKey();
+  const { settings } = useLLMSettings();
   const userHash = getUserHash();
 
   const {
@@ -120,7 +104,7 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
       currentUserHash: string;
     }) =>
       sendChatMessage(question, currentUserHash, {
-        openAIApiKey: apiKey,
+        llm: settings,
         documentIds: selectedDocumentIds,
       }),
   });
@@ -192,15 +176,7 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
     } catch (error) {
       setPendingQuestion(null);
       setInput(question);
-      setChatError(
-        (hasUserApiKey && isLikelyOpenAIKeyError(error)) ||
-          (error instanceof ApiError && error.status === 401 && isLikelyOpenAIKeyError(error))
-          ? "Sua OpenAI API key parece inválida ou sem permissão. Revise a chave da sessão para voltar a enviar mensagens."
-          : error instanceof ApiError &&
-              error.message.toLowerCase().includes("invalid documentids")
-            ? "Um ou mais documentos selecionados nao estao mais disponiveis. Atualize a lista de arquivos e tente novamente."
-          : getFriendlySendError(error),
-      );
+      setChatError(getFriendlySendError(error));
     }
   };
 

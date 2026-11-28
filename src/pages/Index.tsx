@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Header } from "@/components/Header";
-import { OpenAIKeySettings } from "@/components/OpenAIKeySettings";
+import { ApiKeySettings } from "@/components/ApiKeySettings";
 import { UploadSection } from "@/components/UploadSection";
 import { UploadedFiles } from "@/components/UploadedFiles";
 import { Chat } from "@/components/Chat";
@@ -51,7 +51,7 @@ const Index = () => {
 
       <main className="flex-1 flex flex-col overflow-hidden">
         <div className="container mx-auto px-4 py-4 flex flex-col h-full max-w-4xl">
-          <OpenAIKeySettings />
+          <ApiKeySettings />
 
           <UploadSection
             isUploadExpanded={isUploadExpanded}
