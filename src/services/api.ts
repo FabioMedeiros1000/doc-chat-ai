@@ -3,7 +3,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export const API_ENDPOINTS = {
   upload: `${API_BASE_URL}/upload`,
-  chat: `${API_BASE_URL}/chat`,
+  chatStream: `${API_BASE_URL}/chat/stream`,
   chatHistory: `${API_BASE_URL}/chat/history`,
   files: `${API_BASE_URL}/files`,
 } as const;
@@ -200,10 +200,38 @@ export async function deleteChatHistory(userHash: string): Promise<DeleteChatHis
   return response.json();
 }
 
-// Send chat message to backend
-export async function sendChatMessage(
+export type ChatStage = 'routing' | 'searching' | 'analyzing' | 'searching_again' | 'writing';
+
+export type ChatProgress = {
+  stage: ChatStage;
+  documents: string[];
+};
+
+export type ChatStreamHandlers = {
+  // Um status novo descarta o texto parcial ja recebido
+  onStatus: (progress: ChatProgress) => void;
+  onToken: (text: string) => void;
+};
+
+function parseServerEvent(block: string): { event: string; data: string } {
+  let event = 'message';
+  const data: string[] = [];
+
+  for (const line of block.split(/\r?\n/)) {
+    if (line.startsWith('event:')) event = line.slice(6).trim();
+    else if (line.startsWith('data:')) data.push(line.slice(5).trim());
+  }
+
+  // O backend manda o JSON de cada evento numa linha so
+  return { event, data: data.join('') };
+}
+
+// Envia a pergunta e acompanha a resposta por Server-Sent Events.
+// EventSource nao serve: so faz GET e nao envia os headers da chave propria
+export async function streamChatMessage(
   question: string,
   userHash: string,
+  handlers: ChatStreamHandlers,
   options?: ApiRequestOptions
 ): Promise<{ answer: string }> {
   const documentIds = options?.documentIds?.filter((item) => item && item.trim()) ?? [];
@@ -215,7 +243,7 @@ export async function sendChatMessage(
     payload.documentIds = documentIds;
   }
 
-  const response = await fetch(API_ENDPOINTS.chat, {
+  const response = await fetch(API_ENDPOINTS.chatStream, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -224,11 +252,36 @@ export async function sendChatMessage(
     body: JSON.stringify(payload),
   });
 
-  if (!response.ok) {
+  if (!response.ok || !response.body) {
     throw new ApiError(await extractErrorMessage(response, 'Failed to get response'), response.status);
   }
 
-  return response.json();
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split(/\r?\n\r?\n/);
+    // O ultimo pedaco pode estar incompleto
+    buffer = blocks.pop() ?? '';
+
+    for (const block of blocks) {
+      const { event, data } = parseServerEvent(block);
+      if (!data) continue;
+      const body = JSON.parse(data);
+
+      if (event === 'status') handlers.onStatus(body);
+      else if (event === 'token') handlers.onToken(body.text);
+      else if (event === 'error') throw new ApiError(body.detail, body.status);
+      else if (event === 'done') return body;
+    }
+  }
+
+  throw new ApiError('A conexão caiu antes do fim da resposta. Recarregue a página para ver o histórico.', 0);
 }
 
 

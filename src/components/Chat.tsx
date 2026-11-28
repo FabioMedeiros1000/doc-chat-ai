@@ -14,8 +14,9 @@ import {
   deleteChatHistory,
   getChatHistory,
   parseApiUtcDate,
-  sendChatMessage,
+  streamChatMessage,
   type ChatHistoryItem,
+  type ChatProgress,
 } from "@/services/api";
 import {
   AlertDialog,
@@ -65,6 +66,30 @@ function getFriendlySendError(error: unknown): string {
   return "Nao foi possivel enviar sua pergunta. Tente novamente.";
 }
 
+function listDocuments(names: string[]): string {
+  if (names.length === 0) return "seus documentos";
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} e ${names[1]}`;
+  return `${names[0]} e mais ${names.length - 1}`;
+}
+
+function describeProgress(progress: ChatProgress | null): string {
+  switch (progress?.stage) {
+    case "searching":
+      return `Buscando em ${listDocuments(progress.documents)}...`;
+    case "analyzing":
+      return progress.documents.length > 0
+        ? `Analisando os trechos encontrados em ${listDocuments(progress.documents)}...`
+        : "Nenhum trecho encontrado...";
+    case "searching_again":
+      return "Procurando de novo com outros termos...";
+    case "writing":
+      return "Escrevendo a resposta...";
+    default:
+      return "Entendendo sua pergunta...";
+  }
+}
+
 type ChatProps = {
   selectedDocumentIds: string[];
 };
@@ -73,6 +98,8 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
   const [input, setInput] = useState("");
   const [chatError, setChatError] = useState<string | null>(null);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const [progress, setProgress] = useState<ChatProgress | null>(null);
+  const [partialAnswer, setPartialAnswer] = useState("");
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -103,10 +130,22 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
       question: string;
       currentUserHash: string;
     }) =>
-      sendChatMessage(question, currentUserHash, {
-        llm: settings,
-        documentIds: selectedDocumentIds,
-      }),
+      streamChatMessage(
+        question,
+        currentUserHash,
+        {
+          onStatus: (next) => {
+            setProgress(next);
+            setPartialAnswer("");
+          },
+          onToken: (text) => setPartialAnswer((current) => current + text),
+        },
+        { llm: settings, documentIds: selectedDocumentIds },
+      ),
+    onMutate: () => {
+      setProgress(null);
+      setPartialAnswer("");
+    },
   });
 
   const deleteMutation = useMutation({
@@ -139,7 +178,7 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [combinedMessages, isBusy, chatError, isHistoryLoading]);
+  }, [combinedMessages, isBusy, chatError, isHistoryLoading, progress, partialAnswer]);
 
   const submitQuestion = async () => {
     const question = input.trim();
@@ -294,21 +333,18 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
             <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
               <Loader2 className="w-4 h-4 text-muted-foreground animate-spin" />
             </div>
-            <div className="bg-ai-message rounded-2xl rounded-bl-md px-4 py-3">
-              <div className="flex gap-1">
-                <span
-                  className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-pulse-soft"
-                  style={{ animationDelay: "0ms" }}
-                />
-                <span
-                  className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-pulse-soft"
-                  style={{ animationDelay: "150ms" }}
-                />
-                <span
-                  className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-pulse-soft"
-                  style={{ animationDelay: "300ms" }}
-                />
-              </div>
+            <div
+              className="max-w-[80%] rounded-2xl rounded-bl-md bg-ai-message px-4 py-3 text-ai-message-foreground"
+              aria-live="polite"
+            >
+              <p className="text-xs opacity-70 break-words">
+                {describeProgress(progress)}
+              </p>
+              {partialAnswer && (
+                <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap">
+                  {partialAnswer}
+                </p>
+              )}
             </div>
           </div>
         )}
