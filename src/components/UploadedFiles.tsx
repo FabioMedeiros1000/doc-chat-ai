@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { deleteFile, listFiles, type FileMeta } from '@/services/api';
+import { deleteFile, listFiles, reindexFile, type FileMeta } from '@/services/api';
+import { useLLMSettings } from '@/hooks/use-llm-settings';
 import type { PendingUpload } from '@/types/uploads';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -39,9 +40,12 @@ export function UploadedFiles({
     return stored;
   }, []);
 
+  const { settings } = useLLMSettings();
+
   const { data, isLoading, isError, isFetching, error, refetch } = useQuery<FileMeta[], Error>({
-    queryKey: ['uploadedFiles', userHash],
-    queryFn: () => listFiles(userHash),
+    // A compatibilidade muda quando o modelo de embedding escolhido muda
+    queryKey: ['uploadedFiles', userHash, settings?.provider, settings?.embeddingModel],
+    queryFn: () => listFiles(userHash, { llm: settings }),
     staleTime: 1000 * 60,
     refetchInterval: (query) => {
       const items = (query.state.data as FileMeta[] | undefined) ?? [];
@@ -106,7 +110,12 @@ export function UploadedFiles({
   }, [normalizedFiles, pendingUploads]);
 
   const readyFiles = useMemo(
-    () => mergedFiles.filter((file) => file.status === 'ready' && Boolean(file.id)),
+    () => mergedFiles.filter((file) => file.status === 'ready' && Boolean(file.id) && file.compatible !== false),
+    [mergedFiles]
+  );
+
+  const incompatibleCount = useMemo(
+    () => mergedFiles.filter((file) => file.status === 'ready' && file.compatible === false).length,
     [mergedFiles]
   );
 
@@ -194,6 +203,23 @@ export function UploadedFiles({
       });
     }
   };
+  const handleReindex = async (fileId: string) => {
+    setDeleteError(null);
+    setDeletingIds((prev) => ({ ...prev, [fileId]: true }));
+    try {
+      await reindexFile(fileId, userHash, { llm: settings });
+      await refetch();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Falha ao reindexar arquivo.');
+    } finally {
+      setDeletingIds((prev) => {
+        const next = { ...prev };
+        delete next[fileId];
+        return next;
+      });
+    }
+  };
+
   const getFileType = (name: string) => {
     const ext = name.split('.').pop()?.toLowerCase() || '';
     if (ext === 'pdf') return { label: 'PDF', Icon: FileText };
@@ -289,7 +315,9 @@ export function UploadedFiles({
               <div className="text-xs text-muted-foreground">
                 {selectedReadyCount > 0
                   ? `${selectedReadyCount} documento(s) selecionado(s)`
-                  : 'Nenhum documento selecionado (chat usara todos)'}
+                  : readyDocumentIds.length > 0
+                    ? 'Nenhum documento selecionado (chat usara todos os compativeis)'
+                    : 'Nenhum documento compativel com o modelo atual'}
               </div>
               <div className="flex items-center gap-2">
                 <Button
@@ -312,6 +340,14 @@ export function UploadedFiles({
                 </Button>
               </div>
             </div>
+            {incompatibleCount > 0 && (
+              <div className="mb-3 rounded-lg border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
+                {incompatibleCount === 1
+                  ? '1 documento foi indexado com outro modelo de embedding e nao entra nas respostas.'
+                  : `${incompatibleCount} documentos foram indexados com outro modelo de embedding e nao entram nas respostas.`}{' '}
+                Reindexe para voltar a consulta-los.
+              </div>
+            )}
             <ul className="max-h-[280px] flex flex-wrap gap-4 overflow-y-auto pr-1 scrollbar-thin">
               {mergedFiles.map((f, index) => {
                 const type = getFileType(f.name);
@@ -319,7 +355,8 @@ export function UploadedFiles({
                 const status = f.status ?? 'ready';
                 const canDelete = status === 'ready' && Boolean(f.id);
                 const isDeleting = Boolean(f.id && deletingIds[f.id]);
-                const canSelect = status === 'ready' && Boolean(f.id);
+                const isIncompatible = status === 'ready' && f.compatible === false;
+                const canSelect = status === 'ready' && Boolean(f.id) && !isIncompatible;
                 const isSelected = Boolean(f.id && selectedDocumentIds.includes(f.id));
                 const statusLabel =
                   status === 'uploading'
@@ -339,9 +376,10 @@ export function UploadedFiles({
                       : 'outline';
                 return (
                   <li
-                    key={f.id}
+                    key={f.id ?? f.job_id ?? f.client_id ?? f.name}
                     className={cn(
-                      'min-w-[50px] flex items-center gap-3 rounded-lg border border-border bg-card/50 px-3 py-2'
+                      'min-w-[50px] flex items-center gap-3 rounded-lg border border-border bg-card/50 px-3 py-2',
+                      isIncompatible && 'border-dashed'
                     )}
                   >
                     <input
@@ -386,6 +424,25 @@ export function UploadedFiles({
                           </Button>
                         )}
                       </div>
+                      {isIncompatible && f.id && (
+                        <div className="mt-1 max-w-[260px] text-xs text-muted-foreground">
+                          <div>Indexado com {f.embedding_model}. Nao entra nas respostas.</div>
+                          {f.recommend_reupload && (
+                            <div>Pode ter trechos faltando: prefira excluir e enviar de novo.</div>
+                          )}
+                          <button
+                            type="button"
+                            disabled={isDeleting}
+                            onClick={() => handleReindex(f.id as string)}
+                            className="underline disabled:opacity-50"
+                          >
+                            Reindexar
+                          </button>
+                        </div>
+                      )}
+                      {status === 'ready' && f.error_message && (
+                        <div className="mt-1 max-w-[260px] text-xs text-destructive">{f.error_message}</div>
+                      )}
                       {status === 'failed' && (
                         <div className="mt-1 text-xs text-destructive">
                           {f.error_message || 'Falha ao processar o arquivo.'}

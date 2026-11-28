@@ -26,6 +26,9 @@ export type FileMeta = {
   error_message?: string;
   size?: number;
   uploadedAt?: string;
+  embedding_model?: string;
+  compatible?: boolean;
+  recommend_reupload?: boolean;
 };
 
 export type ChatMessageRole = 'user' | 'assistant' | 'ai';
@@ -144,12 +147,14 @@ export async function uploadFile(
 }
 
 // List uploaded files for the current user
-export async function listFiles(userHash?: string): Promise<FileMeta[]> {
+export async function listFiles(userHash?: string, options?: ApiRequestOptions): Promise<FileMeta[]> {
   const url = new URL(API_ENDPOINTS.files);
   if (userHash) url.searchParams.set('userHash', userHash);
 
+  // A selecao define quais documentos sao compativeis com o modelo atual
   const response = await fetch(url.toString(), {
     method: 'GET',
+    headers: buildOptionalHeaders(options),
   });
 
   if (!response.ok) {
@@ -226,6 +231,27 @@ export async function sendChatMessage(
   return response.json();
 }
 
+
+// Gera vetores do documento com o modelo de embedding atual
+export async function reindexFile(
+  fileId: string,
+  userHash: string,
+  options?: ApiRequestOptions
+): Promise<{ success: boolean; message: string }> {
+  const url = new URL(`${API_BASE_URL}/files/${encodeURIComponent(fileId)}/reindex`);
+  url.searchParams.set('userHash', userHash);
+
+  const response = await fetch(url.toString(), {
+    method: 'POST',
+    headers: buildOptionalHeaders(options),
+  });
+
+  if (!response.ok) {
+    throw new ApiError(await extractErrorMessage(response, 'Failed to reindex file'), response.status);
+  }
+
+  return response.json();
+}
 
 // Delete file for the current user
 export async function deleteFile(fileId: string, userHash: string): Promise<{ success: boolean; message: string; content_hash?: string }> {
