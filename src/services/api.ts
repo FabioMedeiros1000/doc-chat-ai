@@ -1,6 +1,13 @@
 // API Configuration - Centralized backend URLs
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
+// VITE_API_BASE_URL pode ser absoluto (http://localhost:8000) ou relativo ("/api", como no Docker).
+// `new URL` sozinho lança "Invalid URL" no relativo, então ele recebe a origem da página como base
+// (a base é ignorada quando o endereço já é absoluto).
+function buildUrl(path: string): URL {
+  return new URL(path, window.location.origin);
+}
+
 export const API_ENDPOINTS = {
   upload: `${API_BASE_URL}/upload`,
   chatStream: `${API_BASE_URL}/chat/stream`,
@@ -148,7 +155,7 @@ export async function uploadFile(
 
 // List uploaded files for the current user
 export async function listFiles(userHash?: string, options?: ApiRequestOptions): Promise<FileMeta[]> {
-  const url = new URL(API_ENDPOINTS.files);
+  const url = buildUrl(API_ENDPOINTS.files);
   if (userHash) url.searchParams.set('userHash', userHash);
 
   // A selecao define quais documentos sao compativeis com o modelo atual
@@ -171,7 +178,7 @@ export async function listFiles(userHash?: string, options?: ApiRequestOptions):
 }
 
 export async function getChatHistory(userHash: string): Promise<ChatHistoryItem[]> {
-  const url = new URL(API_ENDPOINTS.chatHistory);
+  const url = buildUrl(API_ENDPOINTS.chatHistory);
   url.searchParams.set('userHash', userHash);
 
   const response = await fetch(url.toString(), {
@@ -186,7 +193,7 @@ export async function getChatHistory(userHash: string): Promise<ChatHistoryItem[
 }
 
 export async function deleteChatHistory(userHash: string): Promise<DeleteChatHistoryResponse> {
-  const url = new URL(API_ENDPOINTS.chatHistory);
+  const url = buildUrl(API_ENDPOINTS.chatHistory);
   url.searchParams.set('userHash', userHash);
 
   const response = await fetch(url.toString(), {
@@ -291,7 +298,7 @@ export async function reindexFile(
   userHash: string,
   options?: ApiRequestOptions
 ): Promise<{ success: boolean; message: string }> {
-  const url = new URL(`${API_BASE_URL}/files/${encodeURIComponent(fileId)}/reindex`);
+  const url = buildUrl(`${API_BASE_URL}/files/${encodeURIComponent(fileId)}/reindex`);
   url.searchParams.set('userHash', userHash);
 
   const response = await fetch(url.toString(), {
@@ -308,7 +315,7 @@ export async function reindexFile(
 
 // Delete file for the current user
 export async function deleteFile(fileId: string, userHash: string): Promise<{ success: boolean; message: string; content_hash?: string }> {
-  const url = new URL(`${API_BASE_URL}/files/${encodeURIComponent(fileId)}`);
+  const url = buildUrl(`${API_BASE_URL}/files/${encodeURIComponent(fileId)}`);
   if (userHash) url.searchParams.set('userHash', userHash);
 
   const response = await fetch(url.toString(), {

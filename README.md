@@ -1,73 +1,90 @@
-# Welcome to your Lovable project
+# Doc Chat AI — frontend
 
-## Project info
+Interface do **Doc Chat AI**, um chat com RAG sobre documentos enviados pela pessoa (PDF, DOCX e TXT). Ela envia
+os arquivos, acompanha a indexação, escolhe quais documentos entram na conversa e recebe as respostas aos poucos,
+com as etapas do processamento (buscando, analisando, escrevendo).
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+O backend (FastAPI, Celery, Agno, MySQL, Qdrant, Redis) fica em
+[doc-chat-ai-backend](https://github.com/FabioMedeiros1000/doc-chat-ai-backend), que também traz o
+`docker compose` para subir tudo de uma vez.
 
-## How can I edit this code?
+## Rodar o projeto completo
 
-There are several ways of editing your application.
+O jeito mais simples é pelo repositório do backend, sem instalar Node nem Python:
 
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```bash
+git clone https://github.com/FabioMedeiros1000/doc-chat-ai-backend.git
+cd doc-chat-ai-backend
+docker compose up --build
+# abra http://localhost:8080 e informe a sua chave do Gemini no cartão "Chave de API"
 ```
 
-**Edit a file directly in GitHub**
+Neste modo o `Dockerfile` e o `nginx.conf` deste repositório compilam o site e o servem junto com a API, na mesma
+origem (`/api`).
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Desenvolver só o frontend
 
-**Use GitHub Codespaces**
+Requisitos: Node.js 22 (ou mais novo) e o backend rodando em `http://localhost:8000` (veja o
+[guia de desenvolvimento](https://github.com/FabioMedeiros1000/doc-chat-ai-backend/blob/main/docs/desenvolvimento.md)).
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+```bash
+cp .env.example .env     # Windows: Copy-Item .env.example .env
+npm install
+npm run dev              # http://localhost:8080
+```
 
-## What technologies are used for this project?
+Abra `http://localhost:8080` (**não** `127.0.0.1`): o CORS do backend em desenvolvimento só aceita `localhost`.
 
-This project is built with:
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | servidor de desenvolvimento com recarga automática |
+| `npm run build` | build de produção em `dist/` |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit -p tsconfig.app.json` | checagem de tipos |
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+### Variável de ambiente
 
-## How can I deploy this project?
+| Variável | Exemplo | Para que serve |
+|---|---|---|
+| `VITE_API_BASE_URL` | `http://localhost:8000` | endereço da API. É gravado no código **na hora do build**; no Docker vale `/api` |
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+## Como a tela conversa com a API
 
-## Can I connect a custom domain to my Lovable project?
+- **Chave de API:** a pessoa escolhe o provedor (Gemini, OpenRouter ou OpenAI) e os modelos e informa a própria
+  chave. Ela fica em `sessionStorage` (some ao fechar a aba) e vai nos headers `X-LLM-Provider`,
+  `X-LLM-API-Key`, `X-LLM-Chat-Model` e `X-LLM-Embedding-Model`.
+- **Identificação:** não há login. Um `userHash` aleatório é criado e guardado em `localStorage`; ele separa os
+  documentos e o histórico de cada navegador.
+- **Upload e status:** os arquivos entram numa fila no servidor. A lista de documentos consulta a API a cada 3
+  segundos enquanto houver algo em processamento.
+- **Documentos incompatíveis:** se o modelo de embedding escolhido mudou, documentos indexados com outro modelo
+  ficam marcados como "Modelo antigo" e saem da busca até serem reindexados (botão **Reindexar**).
+- **Chat em streaming:** `POST /chat/stream` devolve *Server-Sent Events* (`status`, `token`, `done`, `error`),
+  lidos com `fetch`. O cliente está em `src/services/api.ts`.
 
-Yes, you can!
+## Estrutura
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+```text
+src/
+  pages/Index.tsx            página única: chave, upload, documentos e chat
+  components/
+    ApiKeySettings.tsx       provedor, modelos e chave da pessoa
+    UploadSection.tsx        área de envio
+    FileUpload.tsx           seleção e envio dos arquivos
+    UploadedFiles.tsx        lista de documentos (seleção, exclusão, reindexação)
+    Chat.tsx, Message.tsx    conversa com rolagem interna e streaming
+    ui/                      componentes do shadcn/ui
+  hooks/use-llm-settings.tsx escolha de provedor e chave (sessionStorage)
+  services/api.ts            cliente da API (REST e SSE)
+  types/                     tipos compartilhados
+Dockerfile, nginx.conf       build do site e proxy de /api (usados pelo docker compose do backend)
+```
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## Tecnologias
+
+Vite, React, TypeScript, Tailwind CSS, shadcn/ui, React Query e React Router.
+
+## Origem
+
+O projeto começou no [Lovable](https://lovable.dev) e segue sendo editado no repositório. Como o Lovable
+sincroniza com este repositório, **mudanças feitas aqui aparecem lá**.
