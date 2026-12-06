@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { FileText, FileType, File, FolderOpen, RefreshCw, Loader2, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 
 interface UploadedFilesProps {
@@ -348,7 +349,7 @@ export function UploadedFiles({
                 Reindexe para voltar a consulta-los.
               </div>
             )}
-            <ul className="max-h-[280px] flex flex-wrap gap-4 overflow-y-auto pr-1 scrollbar-thin">
+            <ul className="max-h-[280px] divide-y divide-border overflow-y-auto rounded-lg border border-border scrollbar-thin">
               {mergedFiles.map((f, index) => {
                 const type = getFileType(f.name);
                 const Icon = type.Icon;
@@ -377,38 +378,74 @@ export function UploadedFiles({
                 return (
                   <li
                     key={f.id ?? f.job_id ?? f.client_id ?? f.name}
-                    className={cn(
-                      'min-w-[50px] flex items-center gap-3 rounded-lg border border-border bg-card/50 px-3 py-2',
-                      isIncompatible && 'border-dashed'
-                    )}
+                    className="px-3 py-2 hover:bg-muted/40"
                   >
-                    <input
-                      type="checkbox"
-                      aria-label={`Selecionar ${f.name}`}
-                      checked={isSelected}
-                      disabled={!canSelect}
-                      onChange={(event) => toggleDocumentSelection(f.id as string, event.target.checked)}
-                      className="h-4 w-4 rounded border-input"
-                    />
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                      <Icon className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 cursor-default" title={f.name}>
-                        <div className="font-medium text-foreground truncate">{f.name}</div>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Selecionar ${f.name}`}
+                        checked={isSelected}
+                        disabled={!canSelect}
+                        onChange={(event) => toggleDocumentSelection(f.id as string, event.target.checked)}
+                        className="h-4 w-4 shrink-0 rounded border-input"
+                      />
+                      <div
+                        className={cn(
+                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10',
+                          isIncompatible && 'opacity-60'
+                        )}
+                      >
+                        <Icon className="h-4 w-4 text-primary" />
                       </div>
-                      <div className="mt-1 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0.5">
-                            {type.label}
-                          </Badge>
-                          <Badge variant={statusVariant} className="text-[10px] px-1.5 py-0.5">
+                      <div
+                        className={cn(
+                          'min-w-0 flex-1 cursor-default truncate text-sm font-medium text-foreground',
+                          isIncompatible && 'opacity-60'
+                        )}
+                        title={f.name}
+                      >
+                        {f.name}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Badge variant="outline" className="hidden px-1.5 py-0.5 text-[10px] sm:inline-flex">
+                          {type.label}
+                        </Badge>
+                        {isIncompatible ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Badge variant="secondary" className="cursor-help px-1.5 py-0.5 text-[10px]">
+                                Modelo antigo
+                              </Badge>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-[260px] text-xs">
+                              <div>Indexado com {f.embedding_model}. Não entra nas respostas.</div>
+                              {f.recommend_reupload && (
+                                <div className="mt-1">
+                                  Pode ter trechos faltando: prefira excluir e enviar de novo.
+                                </div>
+                              )}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <Badge variant={statusVariant} className="px-1.5 py-0.5 text-[10px]">
                             {statusLabel}
                           </Badge>
-                          {status === 'uploading' && (
-                            <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
-                          )}
-                        </div>
+                        )}
+                        {status === 'uploading' && (
+                          <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+                        )}
+                        {isIncompatible && f.id && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isDeleting}
+                            onClick={() => handleReindex(f.id as string)}
+                            className="h-7 px-2 text-xs"
+                          >
+                            Reindexar
+                          </Button>
+                        )}
                         {canDelete && (
                           <Button
                             variant="ghost"
@@ -424,40 +461,24 @@ export function UploadedFiles({
                           </Button>
                         )}
                       </div>
-                      {isIncompatible && f.id && (
-                        <div className="mt-1 max-w-[260px] text-xs text-muted-foreground">
-                          <div>Indexado com {f.embedding_model}. Nao entra nas respostas.</div>
-                          {f.recommend_reupload && (
-                            <div>Pode ter trechos faltando: prefira excluir e enviar de novo.</div>
-                          )}
+                    </div>
+                    {status === 'ready' && f.error_message && (
+                      <div className="mt-1 pl-[3.75rem] text-xs text-destructive">{f.error_message}</div>
+                    )}
+                    {status === 'failed' && (
+                      <div className="mt-1 pl-[3.75rem] text-xs text-destructive">
+                        {f.error_message || 'Falha ao processar o arquivo.'}
+                        {f.client_id && (
                           <button
                             type="button"
-                            disabled={isDeleting}
-                            onClick={() => handleReindex(f.id as string)}
-                            className="underline disabled:opacity-50"
+                            onClick={() => onPendingResolved?.(f.client_id as string)}
+                            className="ml-2 text-muted-foreground underline"
                           >
-                            Reindexar
+                            Remover
                           </button>
-                        </div>
-                      )}
-                      {status === 'ready' && f.error_message && (
-                        <div className="mt-1 max-w-[260px] text-xs text-destructive">{f.error_message}</div>
-                      )}
-                      {status === 'failed' && (
-                        <div className="mt-1 text-xs text-destructive">
-                          {f.error_message || 'Falha ao processar o arquivo.'}
-                        </div>
-                      )}
-                      {status === 'failed' && f.client_id && (
-                        <button
-                          type="button"
-                          onClick={() => onPendingResolved?.(f.client_id as string)}
-                          className="mt-1 text-xs text-muted-foreground underline"
-                        >
-                          Remover
-                        </button>
-                      )}
-                    </div>
+                        )}
+                      </div>
+                    )}
                   </li>
                 );
               })}

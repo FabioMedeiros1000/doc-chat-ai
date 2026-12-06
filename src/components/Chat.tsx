@@ -101,7 +101,8 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
   const [progress, setProgress] = useState<ChatProgress | null>(null);
   const [partialAnswer, setPartialAnswer] = useState("");
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const stickToBottomRef = useRef(true);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -176,8 +177,19 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
   const hasPersistedHistory = persistedMessages.length > 0;
   const isBusy = isSending || isDeleting;
 
+  const handleMessagesScroll = () => {
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    // Só acompanha as mensagens novas se a pessoa estiver perto do fim
+    stickToBottomRef.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = messagesContainerRef.current;
+    if (el && stickToBottomRef.current) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [combinedMessages, isBusy, chatError, isHistoryLoading, progress, partialAnswer]);
 
   const submitQuestion = async () => {
@@ -198,6 +210,7 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
     }
 
     setChatError(null);
+    stickToBottomRef.current = true;
     setPendingQuestion(question);
     setInput("");
 
@@ -271,8 +284,12 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
     !userHash || (!isHistoryLoading && combinedMessages.length === 0);
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto p-4 scrollbar-thin">
+    <div className="flex flex-col flex-1 min-h-0">
+      <div
+        ref={messagesContainerRef}
+        onScroll={handleMessagesScroll}
+        className="flex-1 min-h-0 overflow-y-auto p-4 scrollbar-thin"
+      >
         {isHistoryLoading ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -349,7 +366,6 @@ export function Chat({ selectedDocumentIds }: ChatProps) {
           </div>
         )}
 
-        <div ref={messagesEndRef} />
       </div>
 
       <div className="border-t border-border p-4 bg-card/50 backdrop-blur-sm">

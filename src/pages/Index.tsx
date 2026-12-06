@@ -49,8 +49,8 @@ const Index = () => {
     <div className="flex flex-col min-h-[100dvh] bg-background">
       <Header />
 
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <div className="container mx-auto px-4 py-4 flex flex-col h-full max-w-4xl">
+      <main className="flex-1 flex flex-col">
+        <div className="container mx-auto px-4 py-4 flex flex-col max-w-4xl">
           <ApiKeySettings />
 
           <UploadSection
@@ -72,7 +72,7 @@ const Index = () => {
           </div>
 
           {/* Chat Section */}
-          <div className="flex-1 bg-card rounded-xl border border-border flex flex-col min-h-0 overflow-hidden">
+          <div className="h-[600px] bg-card rounded-xl border border-border flex flex-col overflow-hidden">
             <Chat
               selectedDocumentIds={selectedDocumentIds.filter((id) =>
                 readyDocumentIds.includes(id),
