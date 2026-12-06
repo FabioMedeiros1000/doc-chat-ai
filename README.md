@@ -13,7 +13,9 @@ O backend (FastAPI, Celery, Agno, MySQL, Qdrant, Redis) fica em
 O jeito mais simples é pelo repositório do backend, sem instalar Node nem Python:
 
 ```bash
+# os dois repositórios lado a lado
 git clone https://github.com/FabioMedeiros1000/doc-chat-ai-backend.git
+git clone https://github.com/FabioMedeiros1000/doc-chat-ai.git
 cd doc-chat-ai-backend
 docker compose up --build
 # abra http://localhost:8080 e informe a sua chave do Gemini no cartão "Chave de API"
